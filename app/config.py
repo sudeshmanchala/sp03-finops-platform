@@ -1,0 +1,48 @@
+"""Application configuration loaded from environment variables."""
+
+from pathlib import Path
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=str(BASE_DIR / ".env"),
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    # LLM
+    gemini_api_key: str = ""
+    gemini_model: str = "gemini-3.8-flash"
+
+    # Data source: "fixture" or "aws"
+    data_source: str = "fixture"
+    aws_region: str = "us-east-1"
+    aws_readonly_access_key_id: str = ""
+    aws_readonly_secret_access_key: str = ""
+    aws_mutation_access_key_id: str = ""
+    aws_mutation_secret_access_key: str = ""
+
+    # Storage: "sqlite" or "postgres"
+    storage_backend: str = "sqlite"
+    database_url: str = "postgresql://finops:finops@localhost:5432/finops_db"
+    sqlite_path: str = str(BASE_DIR / "finops_state.db")
+
+    # API auth keys
+    api_key_manager: str = "dev-manager-key"
+    api_key_approver: str = "dev-approver-key"
+
+    # Paths
+    fixtures_dir: Path = BASE_DIR / "fixtures"
+    policies_dir: Path = BASE_DIR / "policies"
+
+    # Thresholds
+    cpu_idle_threshold_pct: float = 10.0
+    mem_idle_threshold_pct: float = 20.0
+    reconciliation_tolerance_pct: float = 1.0
+
+
+settings = Settings()

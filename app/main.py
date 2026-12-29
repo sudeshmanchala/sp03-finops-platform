@@ -1,0 +1,85 @@
+"""FastAPI application for SP-03 Multi-Agent Cloud Cost Optimization Platform."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from fastapi import Body, Depends, FastAPI, Header, HTTPException, status
+from fastapi.responses import HTMLResponse
+
+from app.config import settings
+from app.schemas import ApprovalRequest, AuditEvent, RunReport, RunRequest
+from app.storage import create_state_store
+from app.workflow import FinOpsService
+
+app = FastAPI(
+    title="SP-03 Multi-Agent Cloud Cost Optimization Platform",
+    version="1.0.0",
+    description="Safe, auditable FinOps advisor with deterministic policy gates and scoped AWS lab execution.",
+)
+
+_store = create_state_store()
+_service = FinOpsService(store=_store)
+
+
+def require_manager(x_api_key: str = Header(default="")) -> str:
+    if x_api_key not in (settings.api_key_manager, settings.api_key_approver):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or missing API key")
+    return "approver" if x_api_key == settings.api_key_approver else "manager"
+
+
+def require_approver(x_api_key: str = Header(default="")) -> str:
+    if x_api_key != settings.api_key_approver:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Approver role required")
+    return "approver"
+
+
+_DASHBOARD_PATH = Path(__file__).parent / "static" / "index.html"
+
+
+@app.get("/", response_class=HTMLResponse)
+def dashboard() -> str:
+    return _DASHBOARD_PATH.read_text(encoding="utf-8")
+
+
+@app.get("/health")
+def health() -> dict[str, str]:
+    return {"status": "ok", "data_source": settings.data_source, "storage_backend": settings.storage_backend}
+
+
+@app.post("/auth/login")
+def login(actor: str = Depends(require_manager)) -> dict[str, str]:
+    return {"role": actor, "status": "authenticated"}
+
+
+@app.post("/runs", response_model=RunReport)
+def create_run(
+    req: RunRequest | None = Body(default=None),
+    actor: str = Depends(require_manager),
+) -> RunReport:
+    return _service.start_run(actor=actor, request=req)
+
+
+@app.get("/runs/{run_id}", response_model=RunReport)
+def get_run(run_id: str, _: str = Depends(require_manager)) -> RunReport:
+    report = _store.get_run(run_id)
+    if not report:
+        raise HTTPException(status_code=404, detail="Run not found")
+    return report
+
+
+@app.post("/runs/{run_id}/approve", response_model=RunReport)
+def approve_run(run_id: str, req: ApprovalRequest, _: str = Depends(require_approver)) -> RunReport:
+    try:
+        return _service.approve_and_execute(run_id=run_id, req=req)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.get("/runs/{run_id}/audit", response_model=list[AuditEvent])
+def get_audit(run_id: str, _: str = Depends(require_manager)) -> list[AuditEvent]:
+    return _store.get_audit_events(run_id)

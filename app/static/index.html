@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SP-03 · Cloud Cost Optimization Platform</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #131c31;
+      --card2: #1a2642;
+      --border: #2a395c;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); min-height: 100vh; }
+    .container { max-width: 1220px; margin: 0 auto; padding: 24px; }
+    .hidden { display: none !important; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+    .btn {
+      background: var(--accent); color: #0b1120; border: none; padding: 10px 18px;
+      border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 0.92rem;
+    }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-green { background: var(--green); color: #052e16; }
+    .btn-secondary { background: var(--card2); color: var(--text); border: 1px solid var(--border); }
+    .btn-small { padding: 6px 12px; font-size: 0.82rem; }
+    input, select {
+      width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border);
+      background: #0f172a; color: var(--text); font-size: 0.9rem; margin-top: 6px;
+    }
+    label { display: block; font-size: 0.82rem; color: var(--muted); margin-top: 12px; }
+    .topbar {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
+      gap: 12px; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--border);
+    }
+    .pill {
+      display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 0.76rem;
+      font-weight: 700; background: rgba(56, 189, 248, 0.16); color: #7dd3fc;
+    }
+    .pill-green { background: rgba(34, 197, 94, 0.18); color: #4ade80; }
+    .pill-amber { background: rgba(245, 158, 11, 0.18); color: #fcd34d; }
+    .pill-red { background: rgba(239, 68, 68, 0.18); color: #fca5a5; }
+    .hero { max-width: 820px; margin: 48px auto; }
+    .hero h1 { font-size: 2rem; margin: 0 0 10px; }
+    .hero p { color: var(--muted); line-height: 1.55; }
+    .feature-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin: 20px 0; }
+    .feature-item { background: var(--card2); border: 1px solid var(--border); border-radius: 10px; padding: 12px; font-size: 0.85rem; }
+    .feature-item strong { color: var(--accent); display: block; margin-bottom: 4px; }
+    .source-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+    @media (max-width: 780px) { .source-grid { grid-template-columns: 1fr; } }
+    .source-card {
+      border: 2px solid var(--border); border-radius: 12px; padding: 16px; cursor: pointer;
+      background: var(--card2); transition: 0.15s;
+    }
+    .source-card.selected { border-color: var(--accent); background: rgba(56, 189, 248, 0.08); }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-bottom: 18px; }
+    .kpi-label { color: var(--muted); font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-size: 1.55rem; font-weight: 700; margin-top: 6px; }
+    .kpi-sub { color: var(--muted); font-size: 0.78rem; margin-top: 4px; }
+    .flow-wrap { display: flex; align-items: stretch; gap: 8px; overflow-x: auto; padding: 8px 0 14px; }
+    .node-card {
+      flex: 1; min-width: 150px; background: var(--card2); border: 2px solid var(--border);
+      border-radius: 12px; padding: 12px; cursor: pointer; transition: all 0.25s ease;
+    }
+    .node-card:hover { border-color: #64748b; }
+    .node-card.running {
+      border-color: var(--accent);
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.45);
+      transform: translateY(-2px);
+    }
+    .node-card.done { border-color: var(--green); }
+    .node-card.waiting { border-color: var(--amber); }
+    .node-card.selected { outline: 2px solid #fff; outline-offset: 2px; }
+    .node-num { font-size: 0.72rem; color: var(--muted); font-weight: 700; text-transform: uppercase; }
+    .node-title { font-size: 0.98rem; font-weight: 700; margin: 4px 0; }
+    .node-status { font-size: 0.76rem; color: var(--muted); }
+    .arrow { display: flex; align-items: center; color: var(--muted); font-size: 1.1rem; user-select: none; }
+    .summary-box {
+      background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 10px; padding: 14px; margin-bottom: 18px; font-size: 0.92rem; line-height: 1.5;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { color: var(--muted); font-size: 0.75rem; text-transform: uppercase; }
+    pre { margin: 0; white-space: pre-wrap; font-size: 0.8rem; color: #cbd5e1; background: #0f172a; padding: 12px; border-radius: 8px; border: 1px solid var(--border); }
+    .error-text { color: #fca5a5; font-size: 0.85rem; margin-top: 8px; }
+    .muted { color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- SCREEN 1: WELCOME & LOGIN -->
+    <section id="screenLogin" class="hero">
+      <div class="card">
+        <span class="pill">SP-03 · Agentic DevOps FinOps Platform</span>
+        <h1 style="margin-top:12px;">Multi-Agent Cloud Cost Optimization</h1>
+        <p>
+          Analyze AWS billing, inventory, and utilization across <strong>6 specialized workflow nodes</strong>.
+          Detect idle EC2 servers and unattached EBS disks, enforce deterministic company policies via
+          <strong>PostgreSQL + pgvector RAG</strong>, and require explicit human approval before stopping one safe <code>env=lab</code> instance.
+        </p>
+        <div class="feature-grid">
+          <div class="feature-item"><strong>1. Billing + Inventory</strong>Reconciles 30-day spend (&lt;1%) &amp; checks owner/env tags.</div>
+          <div class="feature-item"><strong>2. Safe Utilization</strong>Flags idle compute; abstains if memory telemetry is missing.</div>
+          <div class="feature-item"><strong>3. Policy Gate</strong>Hard Python rules block <code>prod</code>, unowned &amp; disk deletions.</div>
+          <div class="feature-item"><strong>4. Verified Action</strong>1 reversible lab stop with idempotency &amp; UTC audit log.</div>
+        </div>
+        <div style="border-top:1px solid var(--border); padding-top:16px; margin-top:16px;">
+          <h3 style="margin:0 0 8px;">Sign In (Role-Based Access)</h3>
+          <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
+            <button class="btn btn-secondary btn-small" onclick="fillRole('dev-manager-key')">Use Demo Manager</button>
+            <button class="btn btn-secondary btn-small" onclick="fillRole('dev-approver-key')">Use Demo Approver</button>
+          </div>
+          <label for="apiKeyInput">API Key (Manager can analyze; Approver can also approve lab stop)</label>
+          <input id="apiKeyInput" type="password" value="dev-manager-key" placeholder="Enter role API key" />
+          <div id="loginError" class="error-text hidden"></div>
+          <div style="margin-top:14px;">
+            <button class="btn" onclick="doLogin()">Sign In &amp; Continue →</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 2: DATA SOURCE SETUP -->
+    <section id="screenSetup" class="hidden" style="max-width:860px; margin:24px auto;">
+      <div class="topbar">
+        <div>
+          <h2 style="margin:0;">Configure Data Source</h2>
+          <div class="muted" style="font-size:0.85rem;">Choose labeled 30-day AWS fixtures or connect a read-only AWS sandbox session.</div>
+        </div>
+        <div>
+          <span id="roleBadgeSetup" class="pill">-</span>
+          <button class="btn btn-secondary btn-small" onclick="logout()">Sign Out</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="source-grid">
+          <div id="cardFixture" class="source-card selected" onclick="selectSource('fixture')">
+            <span class="pill pill-green">Recommended for Demo</span>
+            <h3 style="margin:10px 0 6px;">30-Day AWS Fixtures</h3>
+            <p class="muted" style="font-size:0.85rem; margin:0;">
+              Uses labeled synthetic Cost Explorer, EC2, EBS, and CloudWatch data covering all acceptance criteria (AC-01 to AC-04 + prompt injection).
+            </p>
+          </div>
+          <div id="cardAws" class="source-card" onclick="selectSource('aws')">
+            <span class="pill pill-amber">Live Sandbox (Read-Only)</span>
+            <h3 style="margin:10px 0 6px;">Connect AWS Sandbox (Boto3)</h3>
+            <p class="muted" style="font-size:0.85rem; margin:0;">
+              Pulls live data from <strong>Cost Explorer (<code>ce</code>)</strong>, <strong>EC2/EBS (<code>ec2</code>)</strong>, and <strong>CloudWatch (<code>cloudwatch</code>)</strong>. Keys stay in memory only—never saved to DB or sent to Gemini.
+            </p>
+          </div>
+        </div>
+
+        <div id="awsFields" class="hidden" style="margin-top:16px; border-top:1px solid var(--border); padding-top:12px;">
+          <div class="source-grid">
+            <div>
+              <label for="awsRegion">AWS Region</label>
+              <input id="awsRegion" type="text" value="us-east-1" placeholder="e.g., us-east-1 or ap-southeast-2" />
+            </div>
+            <div>
+              <label for="awsKey">Read-Only AWS Access Key ID</label>
+              <input id="awsKey" type="text" placeholder="AKIA..." />
+            </div>
+          </div>
+          <label for="awsSecret">Read-Only AWS Secret Access Key</label>
+          <input id="awsSecret" type="password" placeholder="Kept strictly in memory for this run" />
+        </div>
+
+        <div style="margin-top:20px; display:flex; justify-content:flex-end; gap:10px;">
+          <button class="btn" onclick="goToPipeline()">Open 6-Node Pipeline →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 3 & 4: PIPELINE + CLICK-ANY-NODE INSPECTOR -->
+    <section id="screenPipeline" class="hidden">
+      <div class="topbar">
+        <div>
+          <h2 style="margin:0;">SP-03 · 6-Node FinOps Pipeline</h2>
+          <div class="muted" style="font-size:0.84rem;" id="pipelineSubtitle">Ready to run full workflow</div>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <span id="roleBadgePipe" class="pill">-</span>
+          <span id="sourceBadgePipe" class="pill pill-amber">-</span>
+          <button class="btn btn-secondary btn-small" onclick="backToSetup()">Change Source</button>
+          <button id="startBtn" class="btn" onclick="startFullWorkflow()">▶ Start Full Workflow</button>
+          <button class="btn btn-secondary btn-small" onclick="logout()">Sign Out</button>
+        </div>
+      </div>
+
+      <div id="pipelineError" class="card hidden" style="border-color:var(--red); color:#fca5a5; margin-bottom:16px;"></div>
+
+      <!-- Animated 6-Node Flow -->
+      <div class="card" style="margin-bottom:18px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <strong>Workflow Execution Flow</strong>
+          <span class="muted" style="font-size:0.8rem;">Click any node after running to inspect its exact output</span>
+        </div>
+        <div class="flow-wrap">
+          <div class="node-card" id="node-billing" onclick="selectNode('billing')">
+            <div class="node-num">Node 1</div>
+            <div class="node-title">Billing</div>
+            <div class="node-status" id="st-billing">pending</div>
+          </div>
+          <div class="arrow">→</div>
+          <div class="node-card" id="node-inventory" onclick="selectNode('inventory')">
+            <div class="node-num">Node 2</div>
+            <div class="node-title">Inventory</div>
+            <div class="node-status" id="st-inventory">pending</div>
+          </div>
+          <div class="arrow">→</div>
+          <div class="node-card" id="node-utilization" onclick="selectNode('utilization')">
+            <div class="node-num">Node 3</div>
+            <div class="node-title">Utilization</div>
+            <div class="node-status" id="st-utilization">pending</div>
+          </div>
+          <div class="arrow">→</div>
+          <div class="node-card" id="node-optimization" onclick="selectNode('optimization')">
+            <div class="node-num">Node 4</div>
+            <div class="node-title">Optimization</div>
+            <div class="node-status" id="st-optimization">pending</div>
+          </div>
+          <div class="arrow">→</div>
+          <div class="node-card" id="node-policy" onclick="selectNode('policy')">
+            <div class="node-num">Node 5</div>
+            <div class="node-title">Policy Gate</div>
+            <div class="node-status" id="st-policy">pending</div>
+          </div>
+          <div class="arrow">→</div>
+          <div class="node-card" id="node-verification" onclick="selectNode('verification')">
+            <div class="node-num">Node 6</div>
+            <div class="node-title">Verification</div>
+            <div class="node-status" id="st-verification">pending</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- KPIs + Gemini Summary -->
+      <div id="resultsWrap" class="hidden">
+        <div class="kpi-grid">
+          <div class="card">
+            <div class="kpi-label">Run Status</div>
+            <div class="kpi-val" id="kpiStatus">-</div>
+            <div class="kpi-sub" id="kpiRunId">-</div>
+          </div>
+          <div class="card">
+            <div class="kpi-label">30-Day Total Cost</div>
+            <div class="kpi-val" id="kpiCost">-</div>
+            <div class="kpi-sub" id="kpiRecon">-</div>
+          </div>
+          <div class="card">
+            <div class="kpi-label">Projected Savings</div>
+            <div class="kpi-val" id="kpiProjected" style="color:var(--accent);">-</div>
+            <div class="kpi-sub" id="kpiModel">-</div>
+          </div>
+          <div class="card">
+            <div class="kpi-label">Realized Savings</div>
+            <div class="kpi-val" id="kpiRealized" style="color:var(--green);">-</div>
+            <div class="kpi-sub" id="kpiVerify">Pending approval</div>
+          </div>
+        </div>
+
+        <div class="summary-box">
+          <strong style="color:var(--accent);">Executive Summary:</strong>
+          <span id="execSummary">-</span>
+        </div>
+
+        <!-- Node Inspector Panel -->
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+            <h3 style="margin:0;" id="inspectorTitle">Node Inspector</h3>
+            <span class="pill" id="inspectorLatency">-</span>
+          </div>
+          <div id="inspectorBody"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const NODE_ORDER = ["billing", "inventory", "utilization", "optimization", "policy", "verification"];
+    const NODE_METRIC_MAP = {
+      billing: "billing_agent",
+      inventory: "inventory_agent",
+      utilization: "utilization_agent",
+      optimization: "optimization_agent",
+      policy: "policy_agent",
+      verification: "verification_agent"
+    };
+
+    let sessionKey = "";
+    let sessionRole = "";
+    let selectedSource = "fixture";
+    let currentRun = null;
+    let currentAudit = [];
+    let selectedNode = "optimization";
+    let lastIdempotencyKey = "";
+
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+    function fillRole(key) {
+      document.getElementById("apiKeyInput").value = key;
+    }
+
+    async function doLogin() {
+      const key = document.getElementById("apiKeyInput").value.trim();
+      const err = document.getElementById("loginError");
+      err.classList.add("hidden");
+      try {
+        const res = await fetch("/auth/login", {
+          method: "POST",
+          headers: { "X-API-Key": key }
+        });
+        if (!res.ok) throw new Error("Invalid API key");
+        const data = await res.json();
+        sessionKey = key;
+        sessionRole = data.role;
+        document.getElementById("roleBadgeSetup").textContent = `Role: ${sessionRole}`;
+        document.getElementById("roleBadgePipe").textContent = `Role: ${sessionRole}`;
+        document.getElementById("screenLogin").classList.add("hidden");
+        document.getElementById("screenSetup").classList.remove("hidden");
+      } catch (e) {
+        err.textContent = e.message;
+        err.classList.remove("hidden");
+      }
+    }
+
+    function logout() {
+      sessionKey = "";
+      sessionRole = "";
+      currentRun = null;
+      document.getElementById("screenSetup").classList.add("hidden");
+      document.getElementById("screenPipeline").classList.add("hidden");
+      document.getElementById("screenLogin").classList.remove("hidden");
+    }
+
+    function selectSource(src) {
+      selectedSource = src;
+      document.getElementById("cardFixture").classList.toggle("selected", src === "fixture");
+      document.getElementById("cardAws").classList.toggle("selected", src === "aws");
+      document.getElementById("awsFields").classList.toggle("hidden", src !== "aws");
+    }
+
+    function goToPipeline() {
+      document.getElementById("sourceBadgePipe").textContent = `Source: ${selectedSource}`;
+      document.getElementById("screenSetup").classList.add("hidden");
+      document.getElementById("screenPipeline").classList.remove("hidden");
+    }
+
+    function backToSetup() {
+      document.getElementById("screenPipeline").classList.add("hidden");
+      document.getElementById("screenSetup").classList.remove("hidden");
+    }
+
+    function setNodeState(node, cls, text) {
+      const el = document.getElementById(`node-${node}`);
+      el.classList.remove("running", "done", "waiting");
+      if (cls) el.classList.add(cls);
+      document.getElementById(`st-${node}`).textContent = text;
+    }
+
+    async function startFullWorkflow() {
+      const btn = document.getElementById("startBtn");
+      const errBox = document.getElementById("pipelineError");
+      errBox.classList.add("hidden");
+      btn.disabled = true;
+      btn.textContent = "Running Workflow...";
+      NODE_ORDER.forEach((n) => setNodeState(n, "", "queued"));
+
+      const body = { data_source: selectedSource };
+      if (selectedSource === "aws") {
+        body.aws = {
+          region: document.getElementById("awsRegion").value.trim() || "us-east-1",
+          access_key_id: document.getElementById("awsKey").value.trim(),
+          secret_access_key: document.getElementById("awsSecret").value.trim()
+        };
+      }
+
+      try {
+        // Animate first node immediately while backend executes the full graph
+        setNodeState("billing", "running", "running...");
+        const fetchPromise = fetch("/runs", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "X-API-Key": sessionKey },
+          body: JSON.stringify(body)
+        });
+
+        const res = await fetchPromise;
+        if (!res.ok) {
+          const msg = await res.text();
+          throw new Error(`Workflow failed (${res.status}): ${msg}`);
+        }
+        currentRun = await res.json();
+        lastIdempotencyKey = "ui-" + currentRun.run_id;
+
+        // Sequential highlight across all 6 nodes so the user visually sees the flow
+        for (const node of ["billing", "inventory", "utilization", "optimization", "policy"]) {
+          setNodeState(node, "running", "running...");
+          await sleep(220);
+          setNodeState(node, "done", "completed");
+        }
+        if (currentRun.status === "awaiting_approval") {
+          setNodeState("verification", "waiting", "awaiting approval");
+        } else {
+          setNodeState("verification", "done", currentRun.verification_result ? "verified" : "advisory only");
+        }
+
+        await refreshAudit();
+        renderKPIs();
+        selectNode(currentRun.status === "awaiting_approval" ? "verification" : "optimization");
+      } catch (e) {
+        errBox.textContent = e.message;
+        errBox.classList.remove("hidden");
+        NODE_ORDER.forEach((n) => setNodeState(n, "", "error"));
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "▶ Start Full Workflow";
+      }
+    }
+
+    async function refreshAudit() {
+      if (!currentRun) return;
+      const res = await fetch(`/runs/${currentRun.run_id}/audit`, {
+        headers: { "X-API-Key": sessionKey }
+      });
+      currentAudit = res.ok ? await res.json() : [];
+    }
+
+    function renderKPIs() {
+      document.getElementById("resultsWrap").classList.remove("hidden");
+      document.getElementById("pipelineSubtitle").textContent = `Run ${currentRun.run_id} · Snapshot ${currentRun.snapshot_date}`;
+      document.getElementById("kpiStatus").textContent = currentRun.status;
+      document.getElementById("kpiRunId").textContent = currentRun.run_id;
+      document.getElementById("kpiCost").textContent = `$${currentRun.total_30d_cost.toFixed(2)} ${currentRun.currency}`;
+      document.getElementById("kpiRecon").textContent = `Variance: ${currentRun.reconciliation_variance_pct}% (OK: ${currentRun.reconciled_within_tolerance})`;
+      document.getElementById("kpiProjected").textContent = `$${currentRun.total_projected_monthly_savings.toFixed(2)}/mo`;
+      document.getElementById("kpiModel").textContent = `Model: ${currentRun.model_used}`;
+      document.getElementById("kpiRealized").textContent = `$${currentRun.total_realized_monthly_savings.toFixed(2)}/mo`;
+      document.getElementById("kpiVerify").textContent = currentRun.verification_result
+        ? `${currentRun.verification_result.before_state} → ${currentRun.verification_result.after_state}`
+        : (currentRun.status === "awaiting_approval" ? "Waiting for Approver" : "Advisory only");
+      document.getElementById("execSummary").textContent = currentRun.executive_summary || "No summary generated.";
+    }
+
+    async function approveLabAction() {
+      if (!currentRun || !currentRun.proposed_action) return;
+      setNodeState("verification", "running", "executing...");
+      const res = await fetch(`/runs/${currentRun.run_id}/approve`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-API-Key": sessionKey },
+        body: JSON.stringify({
+          approver: sessionRole,
+          action: "stop_instance",
+          target_resource_id: currentRun.proposed_action.target_resource_id,
+          idempotency_key: lastIdempotencyKey,
+          ttl_minutes: 30
+        })
+      });
+      if (!res.ok) {
+        alert(await res.text());
+        setNodeState("verification", "waiting", "awaiting approval");
+        return;
+      }
+      currentRun = await res.json();
+      setNodeState("verification", "done", "verified");
+      await refreshAudit();
+      renderKPIs();
+      selectNode("verification");
+    }
+
+    function decisionPill(d) {
+      if (d === "allow_with_approval") return `<span class="pill pill-green">${d}</span>`;
+      if (d === "advisory_only") return `<span class="pill">${d}</span>`;
+      if (d === "deny") return `<span class="pill pill-red">${d}</span>`;
+      return `<span class="pill pill-amber">${d}</span>`;
+    }
+
+    function selectNode(node) {
+      selectedNode = node;
+      NODE_ORDER.forEach((n) => document.getElementById(`node-${n}`).classList.toggle("selected", n === node));
+      if (!currentRun) return;
+
+      const metricName = NODE_METRIC_MAP[node];
+      const metric = (currentRun.metrics || []).find((m) => m.step === metricName);
+      document.getElementById("inspectorLatency").textContent = metric
+        ? `${metric.latency_ms} ms · tokens=${metric.tokens_used}`
+        : "not yet executed";
+
+      const title = document.getElementById("inspectorTitle");
+      const body = document.getElementById("inspectorBody");
+
+      if (node === "billing") {
+        title.textContent = "Node 1 · Billing Agent Output";
+        const rows = (currentRun.billing_records_sample || []).map((r) => `
+          <tr><td>${r.date}</td><td>${r.resource_id}</td><td>${r.service}</td><td>${r.usage_hours}</td><td>$${Number(r.unit_rate).toFixed(4)}</td><td>$${Number(r.cost).toFixed(2)}</td></tr>
+        `).join("");
+        body.innerHTML = `
+          <p class="muted">Expected: <strong>$${currentRun.expected_30d_cost.toFixed(2)}</strong> · Computed: <strong>$${currentRun.total_30d_cost.toFixed(2)}</strong> · Variance: <strong>${currentRun.reconciliation_variance_pct}%</strong></p>
+          <table><thead><tr><th>Date</th><th>Resource</th><th>Service</th><th>Hours</th><th>Unit Rate</th><th>Cost</th></tr></thead><tbody>${rows}</tbody></table>
+        `;
+      } else if (node === "inventory") {
+        title.textContent = "Node 2 · Inventory Agent Output";
+        const rows = (currentRun.inventory_snapshot || []).map((i) => `
+          <tr><td><strong>${i.resource_id}</strong></td><td>${i.resource_type}</td><td>${i.state}</td><td><code>${JSON.stringify(i.tags)}</code></td><td>${i.provenance}</td></tr>
+        `).join("");
+        body.innerHTML = `
+          <p class="muted">Unmatched resources: <strong>${(currentRun.unmatched_resources || []).join(", ") || "None"}</strong></p>
+          <table><thead><tr><th>Resource ID</th><th>Type</th><th>State</th><th>Tags</th><th>Source</th></tr></thead><tbody>${rows}</tbody></table>
+        `;
+      } else if (node === "utilization") {
+        title.textContent = "Node 3 · Utilization Agent Output";
+        const rows = (currentRun.utilization_summary || []).map((u) => `
+          <tr><td><strong>${u.resource_id}</strong></td><td>${u.samples}</td><td>${u.cpu_avg_pct !== null ? u.cpu_avg_pct + "%" : "N/A"}</td><td>${u.mem_avg_pct !== null ? u.mem_avg_pct + "%" : '<span class="pill pill-amber">missing</span>'}</td></tr>
+        `).join("");
+        body.innerHTML = `<table><thead><tr><th>Resource ID</th><th>Samples</th><th>Avg CPU</th><th>Avg Memory</th></tr></thead><tbody>${rows}</tbody></table>`;
+      } else if (node === "optimization") {
+        title.textContent = "Node 4 · Optimization Agent (Deterministic Math + Gemini)";
+        const rows = (currentRun.findings || []).map((f) => `
+          <tr><td><strong>${f.resource_id}</strong></td><td>${f.finding_status}</td><td>$${f.monthly_cost.toFixed(2)}</td><td><strong>$${f.projected_monthly_savings.toFixed(2)}</strong></td><td>${f.assumptions}</td></tr>
+        `).join("");
+        body.innerHTML = `<table><thead><tr><th>Resource</th><th>Finding</th><th>Monthly Cost</th><th>Projected Savings</th><th>Formula &amp; Assumptions</th></tr></thead><tbody>${rows}</tbody></table>`;
+      } else if (node === "policy") {
+        title.textContent = "Node 5 · Deterministic Policy Gate & pgvector Citations";
+        const rows = (currentRun.findings || []).map((f) => {
+          const cites = (f.citations || []).map((c) => `${c.doc_id} v${c.version}`).join(", ") || "none";
+          return `<tr><td><strong>${f.resource_id}</strong></td><td>${decisionPill(f.policy_decision)}</td><td>${f.policy_reason}</td><td>${cites}</td></tr>`;
+        }).join("");
+        body.innerHTML = `<table><thead><tr><th>Resource</th><th>Decision</th><th>Reason</th><th>Cited Policies</th></tr></thead><tbody>${rows}</tbody></table>`;
+      } else if (node === "verification") {
+        title.textContent = "Node 6 · Verification, Approval & UTC Audit Trail";
+        let actionHtml = "";
+        if (currentRun.status === "awaiting_approval" && currentRun.proposed_action) {
+          const p = currentRun.proposed_action;
+          const canApprove = sessionRole === "approver";
+          actionHtml = `
+            <div style="background:rgba(245,158,11,0.12);border:1px solid var(--amber);border-radius:10px;padding:14px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+              <div><strong>Pending Approval:</strong> ${p.scope_diff} (Est. $${p.projected_monthly_savings}/mo)</div>
+              ${canApprove
+                ? `<button class="btn btn-green" onclick="approveLabAction()">✓ Approve &amp; Stop Lab Instance</button>`
+                : `<span class="pill pill-red">Sign in as Approver to execute</span>`}
+            </div>`;
+        } else if (currentRun.verification_result) {
+          const v = currentRun.verification_result;
+          actionHtml = `
+            <div style="background:rgba(34,197,94,0.12);border:1px solid var(--green);border-radius:10px;padding:14px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+              <div><strong>Verified:</strong> ${v.target_resource_id} (${v.before_state} → ${v.after_state}) · Realized: $${v.realized_monthly_savings}/mo</div>
+              ${sessionRole === "approver"
+                ? `<button class="btn btn-secondary btn-small" onclick="approveLabAction()">Test Idempotency (Replay Approval)</button>`
+                : ""}
+            </div>`;
+        }
+        const auditText = currentAudit.map((e) => `[${e.timestamp_utc}] ${e.event_type} (${e.actor}) -> ${e.decision} ${e.target || ""}`).join("\n");
+        body.innerHTML = `${actionHtml}<h4 style="margin:8px 0;">UTC Audit Trail</h4><pre>${auditText || "No audit events yet."}</pre>`;
+      }
+    }
+  </script>
+</body>
+</html>

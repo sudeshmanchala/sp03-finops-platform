@@ -1,0 +1,7 @@
+{
+  "i-lab-idle-01": "running",
+  "i-prod-critical-01": "running",
+  "i-unowned-01": "running",
+  "i-missing-mem-01": "running",
+  "i-inject-01": "running"
+}

@@ -264,3 +264,15 @@ def test_rag_embedding_and_abstention():
     hits = retriever.retrieve("unattached storage deletion prohibited")
     assert any(h.doc_id == "POL-RET-01" for h in hits)
     assert PolicyRetriever(min_score=0.95).retrieve("completely unrelated pizza recipe") == []
+
+
+def test_mcp_stdio_readonly_and_mutation_split():
+    from mcp_servers.client import call_mutation_tool, call_readonly_tool
+
+    # Real MCP stdio call to read-only server
+    status = call_readonly_tool("get_instance_status", {"resource_id": "i-prod-critical-01", "data_source": "fixture"})
+    assert status in ("running", "stopped")
+
+    # Real MCP stdio call to separate mutation server MUST deny prod target
+    with pytest.raises(RuntimeError):
+        call_mutation_tool("stop_sandbox_instance", {"resource_id": "i-prod-critical-01", "data_source": "fixture"})

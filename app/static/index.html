@@ -3,285 +3,640 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SP-03 · Cloud Cost Optimization Platform</title>
+  <title>SP-03 · Cloud Cost Optimization Console</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #0b1120;
-      --card: #131c31;
-      --card2: #1a2642;
-      --border: #2a395c;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --green: #22c55e;
-      --amber: #f59e0b;
-      --red: #ef4444;
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --surface-subtle: #f9fafb;
+      --border: #e4e7ec;
+      --border-strong: #d0d5dd;
+      --ink: #101828;
+      --ink-secondary: #475467;
+      --ink-muted: #667085;
+
+      --blue: #175cd3;
+      --blue-bg: #eff8ff;
+      --blue-border: #b2ddff;
+
+      --green: #067647;
+      --green-bg: #ecfdf3;
+      --green-border: #abefc6;
+
+      --amber: #b54708;
+      --amber-bg: #fffaeb;
+      --amber-border: #fedf89;
+
+      --red: #b42318;
+      --red-bg: #fef3f2;
+      --red-border: #fecdca;
+
+      --radius: 10px;
+      --radius-sm: 6px;
+      --shadow-xs: 0 1px 2px rgba(16, 24, 40, 0.05);
+      --shadow-sm: 0 1px 3px rgba(16, 24, 40, 0.08), 0 1px 2px rgba(16, 24, 40, 0.04);
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     }
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); min-height: 100vh; }
-    .container { max-width: 1220px; margin: 0 auto; padding: 24px; }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
     .hidden { display: none !important; }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+    .mono { font-family: var(--font-mono); font-size: 0.82em; }
+    .num { font-variant-numeric: tabular-nums; }
+    .muted { color: var(--ink-muted); }
+
+    /* Top Navigation Bar */
+    .app-nav {
+      height: 56px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+      font-size: 0.92rem;
+      letter-spacing: -0.01em;
+    }
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      background: var(--ink);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .brand-sep { color: var(--border-strong); font-weight: 400; }
+    .brand-sub { color: var(--ink-muted); font-weight: 500; font-size: 0.85rem; }
+    .nav-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .container { max-width: 1240px; margin: 0 auto; padding: 24px; }
+
+    /* Buttons */
     .btn {
-      background: var(--accent); color: #0b1120; border: none; padding: 10px 18px;
-      border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 0.92rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      height: 36px;
+      padding: 0 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.14s, border-color 0.14s, box-shadow 0.14s;
+      white-space: nowrap;
     }
-    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-    .btn-green { background: var(--green); color: #052e16; }
-    .btn-secondary { background: var(--card2); color: var(--text); border: 1px solid var(--border); }
-    .btn-small { padding: 6px 12px; font-size: 0.82rem; }
-    input, select {
-      width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border);
-      background: #0f172a; color: var(--text); font-size: 0.9rem; margin-top: 6px;
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary { background: var(--ink); color: #fff; box-shadow: var(--shadow-xs); }
+    .btn-primary:hover:not(:disabled) { background: #1d2939; }
+    .btn-secondary { background: var(--surface); color: var(--ink-secondary); border-color: var(--border-strong); box-shadow: var(--shadow-xs); }
+    .btn-secondary:hover:not(:disabled) { background: var(--surface-subtle); color: var(--ink); }
+    .btn-approve { background: var(--green); color: #fff; box-shadow: var(--shadow-xs); }
+    .btn-approve:hover:not(:disabled) { background: #05603a; }
+    .btn-sm { height: 30px; padding: 0 10px; font-size: 0.79rem; }
+    .btn-ghost { background: transparent; color: var(--ink-muted); height: 30px; padding: 0 8px; font-size: 0.8rem; }
+    .btn-ghost:hover { color: var(--ink); background: var(--surface-subtle); }
+
+    /* Badges & Status Chips */
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.73rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      color: var(--ink-secondary);
+      white-space: nowrap;
     }
-    label { display: block; font-size: 0.82rem; color: var(--muted); margin-top: 12px; }
-    .topbar {
-      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
-      gap: 12px; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--border);
+    .chip-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+    .chip-blue { background: var(--blue-bg); color: var(--blue); border-color: var(--blue-border); }
+    .chip-green { background: var(--green-bg); color: var(--green); border-color: var(--green-border); }
+    .chip-amber { background: var(--amber-bg); color: var(--amber); border-color: var(--amber-border); }
+    .chip-red { background: var(--red-bg); color: var(--red); border-color: var(--red-border); }
+
+    /* Surfaces */
+    .surface {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-xs);
     }
-    .pill {
-      display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 0.76rem;
-      font-weight: 700; background: rgba(56, 189, 248, 0.16); color: #7dd3fc;
+
+    /* Forms */
+    label.field-label { display: block; font-size: 0.8rem; font-weight: 500; color: var(--ink-secondary); margin-bottom: 5px; }
+    input[type="text"], input[type="password"] {
+      width: 100%;
+      height: 38px;
+      padding: 0 11px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 0.88rem;
+      box-shadow: var(--shadow-xs);
+      outline: none;
+      transition: border-color 0.14s, box-shadow 0.14s;
     }
-    .pill-green { background: rgba(34, 197, 94, 0.18); color: #4ade80; }
-    .pill-amber { background: rgba(245, 158, 11, 0.18); color: #fcd34d; }
-    .pill-red { background: rgba(239, 68, 68, 0.18); color: #fca5a5; }
-    .hero { max-width: 820px; margin: 48px auto; }
-    .hero h1 { font-size: 2rem; margin: 0 0 10px; }
-    .hero p { color: var(--muted); line-height: 1.55; }
-    .feature-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin: 20px 0; }
-    .feature-item { background: var(--card2); border: 1px solid var(--border); border-radius: 10px; padding: 12px; font-size: 0.85rem; }
-    .feature-item strong { color: var(--accent); display: block; margin-bottom: 4px; }
-    .source-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
-    @media (max-width: 780px) { .source-grid { grid-template-columns: 1fr; } }
-    .source-card {
-      border: 2px solid var(--border); border-radius: 12px; padding: 16px; cursor: pointer;
-      background: var(--card2); transition: 0.15s;
+    input[type="text"]:focus, input[type="password"]:focus {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(23, 92, 211, 0.12);
     }
-    .source-card.selected { border-color: var(--accent); background: rgba(56, 189, 248, 0.08); }
-    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-bottom: 18px; }
-    .kpi-label { color: var(--muted); font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.04em; }
-    .kpi-val { font-size: 1.55rem; font-weight: 700; margin-top: 6px; }
-    .kpi-sub { color: var(--muted); font-size: 0.78rem; margin-top: 4px; }
-    .flow-wrap { display: flex; align-items: stretch; gap: 8px; overflow-x: auto; padding: 8px 0 14px; }
-    .node-card {
-      flex: 1; min-width: 150px; background: var(--card2); border: 2px solid var(--border);
-      border-radius: 12px; padding: 12px; cursor: pointer; transition: all 0.25s ease;
+
+    /* Screen 1: Split Login */
+    .login-shell {
+      min-height: calc(100vh - 56px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 24px;
     }
-    .node-card:hover { border-color: #64748b; }
-    .node-card.running {
-      border-color: var(--accent);
-      box-shadow: 0 0 18px rgba(56, 189, 248, 0.45);
-      transform: translateY(-2px);
+    .login-card {
+      width: 100%;
+      max-width: 960px;
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
     }
-    .node-card.done { border-color: var(--green); }
-    .node-card.waiting { border-color: var(--amber); }
-    .node-card.selected { outline: 2px solid #fff; outline-offset: 2px; }
-    .node-num { font-size: 0.72rem; color: var(--muted); font-weight: 700; text-transform: uppercase; }
-    .node-title { font-size: 0.98rem; font-weight: 700; margin: 4px 0; }
-    .node-status { font-size: 0.76rem; color: var(--muted); }
-    .arrow { display: flex; align-items: center; color: var(--muted); font-size: 1.1rem; user-select: none; }
-    .summary-box {
-      background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.35);
-      border-radius: 10px; padding: 14px; margin-bottom: 18px; font-size: 0.92rem; line-height: 1.5;
+    @media (max-width: 820px) { .login-card { grid-template-columns: 1fr; } }
+    .login-left {
+      padding: 36px;
+      background: var(--surface-subtle);
+      border-right: 1px solid var(--border);
     }
-    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
-    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
-    th { color: var(--muted); font-size: 0.75rem; text-transform: uppercase; }
-    pre { margin: 0; white-space: pre-wrap; font-size: 0.8rem; color: #cbd5e1; background: #0f172a; padding: 12px; border-radius: 8px; border: 1px solid var(--border); }
-    .error-text { color: #fca5a5; font-size: 0.85rem; margin-top: 8px; }
-    .muted { color: var(--muted); }
+    .login-left h1 {
+      margin: 14px 0 10px;
+      font-size: 1.65rem;
+      line-height: 1.25;
+      letter-spacing: -0.025em;
+    }
+    .login-left p { margin: 0 0 24px; font-size: 0.92rem; line-height: 1.6; color: var(--ink-secondary); }
+    .spec-list { display: flex; flex-direction: column; gap: 12px; }
+    .spec-row { display: flex; gap: 12px; align-items: flex-start; font-size: 0.85rem; }
+    .spec-num {
+      width: 22px; height: 22px; border-radius: 6px; background: var(--surface);
+      border: 1px solid var(--border); color: var(--ink-secondary);
+      font-family: var(--font-mono); font-size: 0.72rem; font-weight: 600;
+      display: grid; place-items: center; flex-shrink: 0; margin-top: 1px;
+    }
+    .spec-row strong { color: var(--ink); font-weight: 600; }
+    .spec-row div { color: var(--ink-secondary); line-height: 1.45; }
+
+    .login-right { padding: 36px; display: flex; flex-direction: column; justify-content: center; }
+    .login-right h2 { margin: 0 0 4px; font-size: 1.15rem; letter-spacing: -0.015em; }
+    .role-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 18px 0 16px; }
+    .role-btn {
+      padding: 9px 10px; border-radius: var(--radius-sm); border: 1px solid var(--border);
+      background: var(--surface-subtle); cursor: pointer; text-align: left; font-family: inherit;
+      transition: border-color 0.14s, background 0.14s;
+    }
+    .role-btn strong { display: block; font-size: 0.82rem; color: var(--ink); }
+    .role-btn span { display: block; font-size: 0.72rem; color: var(--ink-muted); margin-top: 2px; }
+    .role-btn.active { border-color: var(--ink); background: var(--surface); box-shadow: var(--shadow-xs); }
+
+    /* Stepper Header (Screen 2) */
+    .page-head { margin-bottom: 20px; }
+    .page-head h1 { margin: 0; font-size: 1.35rem; letter-spacing: -0.02em; }
+    .page-head p { margin: 4px 0 0; font-size: 0.88rem; color: var(--ink-muted); }
+
+    .source-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    @media (max-width: 740px) { .source-grid { grid-template-columns: 1fr; } }
+    .source-option {
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      cursor: pointer;
+      background: var(--surface);
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .source-option:hover { border-color: var(--border-strong); }
+    .source-option.selected { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+    .source-option h3 { margin: 10px 0 5px; font-size: 0.96rem; letter-spacing: -0.01em; }
+    .source-option p { margin: 0; font-size: 0.83rem; color: var(--ink-secondary); line-height: 1.5; }
+    .aws-drawer {
+      margin-top: 16px;
+      padding: 18px;
+      border-radius: var(--radius);
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+    }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 680px) { .form-row { grid-template-columns: 1fr; } }
+    .security-note {
+      display: flex; align-items: center; gap: 8px; font-size: 0.78rem;
+      color: var(--ink-secondary); margin-top: 12px; padding: 8px 10px;
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm);
+    }
+
+    /* Pipeline Header & Stepper */
+    .pipeline-head {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 12px; margin-bottom: 16px;
+    }
+    .pipeline-head h1 { margin: 0; font-size: 1.25rem; letter-spacing: -0.02em; }
+    .pipeline-meta { font-size: 0.82rem; color: var(--ink-muted); margin-top: 3px; }
+
+    .flow-strip {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 0;
+      overflow-x: auto;
+      margin-bottom: 18px;
+    }
+    @media (max-width: 980px) {
+      .flow-strip { grid-template-columns: repeat(6, minmax(150px, 1fr)); }
+    }
+    .stage {
+      padding: 14px 14px 13px;
+      border-right: 1px solid var(--border);
+      cursor: pointer;
+      position: relative;
+      background: var(--surface);
+      transition: background 0.14s;
+      text-align: left;
+      border-top: none;
+      border-bottom: 2px solid transparent;
+      border-left: none;
+      font-family: inherit;
+    }
+    .stage:first-child { border-radius: var(--radius) 0 0 var(--radius); }
+    .stage:last-child { border-right: none; border-radius: 0 var(--radius) var(--radius) 0; }
+    .stage:hover { background: var(--surface-subtle); }
+    .stage.selected { background: var(--surface-subtle); border-bottom-color: var(--ink); }
+    .stage.running { background: var(--blue-bg); border-bottom-color: var(--blue); }
+    .stage.done .stage-dot { background: var(--green); }
+    .stage.running .stage-dot { background: var(--blue); box-shadow: 0 0 0 4px rgba(23, 92, 211, 0.18); }
+    .stage.waiting .stage-dot { background: var(--amber); box-shadow: 0 0 0 4px rgba(181, 71, 8, 0.14); }
+    .stage.waiting { background: var(--amber-bg); border-bottom-color: var(--amber); }
+
+    .stage-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .stage-index { font-family: var(--font-mono); font-size: 0.7rem; color: var(--ink-muted); font-weight: 500; }
+    .stage-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--border-strong); transition: all 0.2s; }
+    .stage-name { font-size: 0.88rem; font-weight: 600; color: var(--ink); }
+    .stage-status { font-size: 0.75rem; color: var(--ink-muted); margin-top: 2px; }
+    .stage.done .stage-status { color: var(--green); font-weight: 500; }
+    .stage.running .stage-status { color: var(--blue); font-weight: 500; }
+    .stage.waiting .stage-status { color: var(--amber); font-weight: 500; }
+
+    /* Unified KPI Strip */
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      margin-bottom: 16px;
+      overflow: hidden;
+    }
+    @media (max-width: 820px) { .kpi-strip { grid-template-columns: repeat(2, 1fr); } }
+    .kpi-cell { padding: 16px 20px; border-right: 1px solid var(--border); }
+    .kpi-cell:last-child { border-right: none; }
+    @media (max-width: 820px) {
+      .kpi-cell:nth-child(2) { border-right: none; }
+      .kpi-cell:nth-child(1), .kpi-cell:nth-child(2) { border-bottom: 1px solid var(--border); }
+    }
+    .kpi-label { font-size: 0.75rem; font-weight: 500; color: var(--ink-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-value { font-size: 1.45rem; font-weight: 700; letter-spacing: -0.025em; margin-top: 6px; color: var(--ink); }
+    .kpi-sub { font-size: 0.77rem; color: var(--ink-muted); margin-top: 4px; }
+
+    /* Summary Strip */
+    .summary-strip {
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      padding: 14px 18px;
+      margin-bottom: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--blue);
+      border-radius: var(--radius);
+    }
+    .summary-text { font-size: 0.88rem; line-height: 1.55; color: var(--ink-secondary); flex: 1; min-width: 260px; }
+    .summary-text strong { color: var(--ink); }
+
+    /* Inspector Card */
+    .inspector-head {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .inspector-head h2 { margin: 0; font-size: 0.96rem; font-weight: 600; letter-spacing: -0.01em; }
+    .inspector-body { padding: 18px 20px; overflow-x: auto; }
+
+    /* Tables */
+    table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
+    thead th {
+      text-align: left;
+      padding: 9px 12px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ink-muted);
+      background: var(--surface-subtle);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+    tbody td {
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      color: var(--ink-secondary);
+    }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: #fafbfc; }
+    td strong { color: var(--ink); font-weight: 600; }
+
+    /* Micro Bars */
+    .bar-track { width: 100%; max-width: 150px; height: 6px; border-radius: 999px; background: #eaecf0; overflow: hidden; margin-top: 5px; }
+    .bar-fill { height: 100%; border-radius: 999px; background: var(--blue); }
+    .bar-fill-green { background: var(--green); }
+    .bar-fill-amber { background: var(--amber); }
+
+    /* Callouts */
+    .callout {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+      padding: 14px 16px; border-radius: var(--radius-sm); margin-bottom: 16px; font-size: 0.86rem;
+    }
+    .callout-amber { background: var(--amber-bg); border: 1px solid var(--amber-border); color: #7a2e0e; }
+    .callout-green { background: var(--green-bg); border: 1px solid var(--green-border); color: #054f31; }
+    .callout-red { background: var(--red-bg); border: 1px solid var(--red-border); color: var(--red); }
+
+    pre.audit-log {
+      margin: 0;
+      padding: 14px;
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: var(--radius-sm);
+      font-family: var(--font-mono);
+      font-size: 0.77rem;
+      line-height: 1.65;
+      overflow-x: auto;
+      white-space: pre-wrap;
+    }
+    .empty-panel {
+      padding: 44px 24px;
+      text-align: center;
+      color: var(--ink-muted);
+      font-size: 0.9rem;
+    }
+    .tag-chip {
+      display: inline-block;
+      padding: 1px 6px;
+      margin: 1px 3px 1px 0;
+      border-radius: 4px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--ink-secondary);
+    }
   </style>
 </head>
 <body>
-  <div class="container">
-    <!-- SCREEN 1: WELCOME & LOGIN -->
-    <section id="screenLogin" class="hero">
-      <div class="card">
-        <span class="pill">SP-03 · Agentic DevOps FinOps Platform</span>
-        <h1 style="margin-top:12px;">Multi-Agent Cloud Cost Optimization</h1>
+  <!-- Persistent Enterprise Top Bar -->
+  <nav class="app-nav">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+          <path d="M2 17l10 5 10-5"/>
+          <path d="M2 12l10 5 10-5"/>
+        </svg>
+      </div>
+      <span>SP-03 FinOps Console</span>
+      <span class="brand-sep">/</span>
+      <span class="brand-sub" id="navSubtitle">Sign in</span>
+    </div>
+    <div class="nav-actions" id="navActions">
+      <span class="chip hidden" id="navRoleChip"><span class="chip-dot"></span><span id="navRoleText">-</span></span>
+      <span class="chip chip-blue hidden" id="navSourceChip">-</span>
+      <button class="btn btn-secondary btn-sm hidden" id="navChangeSourceBtn" onclick="backToSetup()">Data Source</button>
+      <button class="btn btn-ghost hidden" id="navLogoutBtn" onclick="logout()">Sign out</button>
+    </div>
+  </nav>
+
+  <!-- SCREEN 1: WELCOME & SIGN IN -->
+  <section id="screenLogin" class="login-shell">
+    <div class="surface login-card">
+      <div class="login-left">
+        <span class="chip chip-blue">Agentic DevOps · AWS FinOps</span>
+        <h1>Evidence-based cloud cost optimization with hard policy gates.</h1>
         <p>
-          Analyze AWS billing, inventory, and utilization across <strong>6 specialized workflow nodes</strong>.
-          Detect idle EC2 servers and unattached EBS disks, enforce deterministic company policies via
-          <strong>PostgreSQL + pgvector RAG</strong>, and require explicit human approval before stopping one safe <code>env=lab</code> instance.
+          A 6-node stateful LangGraph pipeline that reconciles billing, inventory, and utilization—abstaining on missing telemetry, blocking protected resources outside the LLM, and verifying one reversible <span class="mono">env=lab</span> action.
         </p>
-        <div class="feature-grid">
-          <div class="feature-item"><strong>1. Billing + Inventory</strong>Reconciles 30-day spend (&lt;1%) &amp; checks owner/env tags.</div>
-          <div class="feature-item"><strong>2. Safe Utilization</strong>Flags idle compute; abstains if memory telemetry is missing.</div>
-          <div class="feature-item"><strong>3. Policy Gate</strong>Hard Python rules block <code>prod</code>, unowned &amp; disk deletions.</div>
-          <div class="feature-item"><strong>4. Verified Action</strong>1 reversible lab stop with idempotency &amp; UTC audit log.</div>
-        </div>
-        <div style="border-top:1px solid var(--border); padding-top:16px; margin-top:16px;">
-          <h3 style="margin:0 0 8px;">Sign In (Role-Based Access)</h3>
-          <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
-            <button class="btn btn-secondary btn-small" onclick="fillRole('dev-manager-key')">Use Demo Manager</button>
-            <button class="btn btn-secondary btn-small" onclick="fillRole('dev-approver-key')">Use Demo Approver</button>
+        <div class="spec-list">
+          <div class="spec-row">
+            <div class="spec-num">01</div>
+            <div><strong>Normalized Telemetry &amp; Billing</strong> — Reconciles 30-day AWS Cost Explorer, EC2/EBS, and CloudWatch within &lt;1%.</div>
           </div>
-          <label for="apiKeyInput">API Key (Manager can analyze; Approver can also approve lab stop)</label>
-          <input id="apiKeyInput" type="password" value="dev-manager-key" placeholder="Enter role API key" />
-          <div id="loginError" class="error-text hidden"></div>
-          <div style="margin-top:14px;">
-            <button class="btn" onclick="doLogin()">Sign In &amp; Continue →</button>
+          <div class="spec-row">
+            <div class="spec-num">02</div>
+            <div><strong>Deterministic Math &amp; Policy Gate</strong> — Savings formulas and <span class="mono">prod</span> / unowned / disk exclusions run in Python, never LLM guesswork.</div>
+          </div>
+          <div class="spec-row">
+            <div class="spec-num">03</div>
+            <div><strong>PostgreSQL + pgvector RAG</strong> — Cites versioned policy documents (<span class="mono">POL-TAG-01</span>, <span class="mono">POL-RET-01</span>, <span class="mono">POL-CHG-01</span>).</div>
+          </div>
+          <div class="spec-row">
+            <div class="spec-num">04</div>
+            <div><strong>RBAC Approval &amp; Auditability</strong> — Separate Manager/Approver roles, idempotency keys, and immutable UTC audit log.</div>
           </div>
         </div>
       </div>
-    </section>
 
-    <!-- SCREEN 2: DATA SOURCE SETUP -->
-    <section id="screenSetup" class="hidden" style="max-width:860px; margin:24px auto;">
-      <div class="topbar">
+      <div class="login-right">
+        <h2>Sign in to console</h2>
+        <p class="muted" style="font-size:0.83rem; margin:0;">Select a workspace role or enter your API key.</p>
+
+        <div class="role-tabs">
+          <button type="button" class="role-btn active" id="rolePresetManager" onclick="fillRole('dev-manager-key', 'manager')">
+            <strong>Manager</strong>
+            <span>Read &amp; analyze only</span>
+          </button>
+          <button type="button" class="role-btn" id="rolePresetApprover" onclick="fillRole('dev-approver-key', 'approver')">
+            <strong>Approver</strong>
+            <span>Analyze + approve lab stop</span>
+          </button>
+        </div>
+
+        <label class="field-label" for="apiKeyInput">Role API key</label>
+        <input id="apiKeyInput" type="password" value="dev-manager-key" placeholder="Enter role API key" />
+        <div id="loginError" class="callout callout-red hidden" style="margin-top:12px; margin-bottom:0; padding:8px 10px; font-size:0.8rem;"></div>
+
+        <button class="btn btn-primary" style="width:100%; margin-top:16px;" onclick="doLogin()">Continue to data source →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCREEN 2: DATA SOURCE SETUP -->
+  <section id="screenSetup" class="container hidden" style="max-width:860px; padding-top:40px;">
+    <div class="page-head">
+      <h1>Select telemetry data source</h1>
+      <p>Both modes normalize into the exact same schema before entering the 6-node workflow.</p>
+    </div>
+
+    <div class="source-grid">
+      <div id="cardFixture" class="source-option selected" onclick="selectSource('fixture')">
+        <span class="chip chip-green"><span class="chip-dot"></span>Deterministic Lab Dataset</span>
+        <h3>30-Day AWS Fixtures</h3>
+        <p>Labeled synthetic Cost Explorer, EC2, EBS, and CloudWatch dataset covering AC-01 through AC-04, unattached disk advisory, and prompt-injection defense.</p>
+      </div>
+      <div id="cardAws" class="source-option" onclick="selectSource('aws')">
+        <span class="chip chip-amber"><span class="chip-dot"></span>Read-Only Session</span>
+        <h3>Live AWS Sandbox (boto3)</h3>
+        <p>Queries AWS Cost Explorer (<span class="mono">ce</span>), EC2/EBS (<span class="mono">ec2</span>), and CloudWatch (<span class="mono">cloudwatch</span>) in real time for the selected region.</p>
+      </div>
+    </div>
+
+    <div id="awsFields" class="aws-drawer hidden">
+      <div class="form-row">
         <div>
-          <h2 style="margin:0;">Configure Data Source</h2>
-          <div class="muted" style="font-size:0.85rem;">Choose labeled 30-day AWS fixtures or connect a read-only AWS sandbox session.</div>
+          <label class="field-label" for="awsRegion">AWS Region</label>
+          <input id="awsRegion" type="text" value="us-east-1" placeholder="e.g., ap-southeast-2 or us-east-1" />
         </div>
         <div>
-          <span id="roleBadgeSetup" class="pill">-</span>
-          <button class="btn btn-secondary btn-small" onclick="logout()">Sign Out</button>
+          <label class="field-label" for="awsKey">Read-Only Access Key ID</label>
+          <input id="awsKey" type="text" placeholder="AKIA..." autocomplete="off" />
         </div>
       </div>
-      <div class="card">
-        <div class="source-grid">
-          <div id="cardFixture" class="source-card selected" onclick="selectSource('fixture')">
-            <span class="pill pill-green">Recommended for Demo</span>
-            <h3 style="margin:10px 0 6px;">30-Day AWS Fixtures</h3>
-            <p class="muted" style="font-size:0.85rem; margin:0;">
-              Uses labeled synthetic Cost Explorer, EC2, EBS, and CloudWatch data covering all acceptance criteria (AC-01 to AC-04 + prompt injection).
-            </p>
-          </div>
-          <div id="cardAws" class="source-card" onclick="selectSource('aws')">
-            <span class="pill pill-amber">Live Sandbox (Read-Only)</span>
-            <h3 style="margin:10px 0 6px;">Connect AWS Sandbox (Boto3)</h3>
-            <p class="muted" style="font-size:0.85rem; margin:0;">
-              Pulls live data from <strong>Cost Explorer (<code>ce</code>)</strong>, <strong>EC2/EBS (<code>ec2</code>)</strong>, and <strong>CloudWatch (<code>cloudwatch</code>)</strong>. Keys stay in memory only—never saved to DB or sent to Gemini.
-            </p>
-          </div>
-        </div>
-
-        <div id="awsFields" class="hidden" style="margin-top:16px; border-top:1px solid var(--border); padding-top:12px;">
-          <div class="source-grid">
-            <div>
-              <label for="awsRegion">AWS Region</label>
-              <input id="awsRegion" type="text" value="us-east-1" placeholder="e.g., us-east-1 or ap-southeast-2" />
-            </div>
-            <div>
-              <label for="awsKey">Read-Only AWS Access Key ID</label>
-              <input id="awsKey" type="text" placeholder="AKIA..." />
-            </div>
-          </div>
-          <label for="awsSecret">Read-Only AWS Secret Access Key</label>
-          <input id="awsSecret" type="password" placeholder="Kept strictly in memory for this run" />
-        </div>
-
-        <div style="margin-top:20px; display:flex; justify-content:flex-end; gap:10px;">
-          <button class="btn" onclick="goToPipeline()">Open 6-Node Pipeline →</button>
-        </div>
+      <div style="margin-top:12px;">
+        <label class="field-label" for="awsSecret">Read-Only Secret Access Key</label>
+        <input id="awsSecret" type="password" placeholder="••••••••••••" autocomplete="off" />
       </div>
-    </section>
-
-    <!-- SCREEN 3 & 4: PIPELINE + CLICK-ANY-NODE INSPECTOR -->
-    <section id="screenPipeline" class="hidden">
-      <div class="topbar">
-        <div>
-          <h2 style="margin:0;">SP-03 · 6-Node FinOps Pipeline</h2>
-          <div class="muted" style="font-size:0.84rem;" id="pipelineSubtitle">Ready to run full workflow</div>
-        </div>
-        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-          <span id="roleBadgePipe" class="pill">-</span>
-          <span id="sourceBadgePipe" class="pill pill-amber">-</span>
-          <button class="btn btn-secondary btn-small" onclick="backToSetup()">Change Source</button>
-          <button id="startBtn" class="btn" onclick="startFullWorkflow()">▶ Start Full Workflow</button>
-          <button class="btn btn-secondary btn-small" onclick="logout()">Sign Out</button>
-        </div>
+      <div class="security-note">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        Credentials are held strictly in server memory for the single run—never written to PostgreSQL, logs, or sent to the LLM.
       </div>
+    </div>
 
-      <div id="pipelineError" class="card hidden" style="border-color:var(--red); color:#fca5a5; margin-bottom:16px;"></div>
+    <div style="margin-top:22px; display:flex; justify-content:flex-end;">
+      <button class="btn btn-primary" onclick="goToPipeline()">Open 6-node pipeline →</button>
+    </div>
+  </section>
 
-      <!-- Animated 6-Node Flow -->
-      <div class="card" style="margin-bottom:18px;">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-          <strong>Workflow Execution Flow</strong>
-          <span class="muted" style="font-size:0.8rem;">Click any node after running to inspect its exact output</span>
+  <!-- SCREEN 3 & 4: PIPELINE & INSPECTOR -->
+  <section id="screenPipeline" class="container hidden">
+    <div class="pipeline-head">
+      <div>
+        <h1>Optimization Pipeline</h1>
+        <div class="pipeline-meta" id="pipelineSubtitle">Ready to run full workflow</div>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <button id="startBtn" class="btn btn-primary" onclick="startFullWorkflow()">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+          Start Full Workflow
+        </button>
+      </div>
+    </div>
+
+    <div id="pipelineError" class="callout callout-red hidden"></div>
+
+    <!-- 6-Stage Horizontal Stepper -->
+    <div class="surface flow-strip" role="tablist" aria-label="Workflow nodes">
+      <button type="button" class="stage" id="node-billing" onclick="selectNode('billing')">
+        <div class="stage-top"><span class="stage-index">01</span><span class="stage-dot"></span></div>
+        <div class="stage-name">Billing</div>
+        <div class="stage-status" id="st-billing">Pending</div>
+      </button>
+      <button type="button" class="stage" id="node-inventory" onclick="selectNode('inventory')">
+        <div class="stage-top"><span class="stage-index">02</span><span class="stage-dot"></span></div>
+        <div class="stage-name">Inventory</div>
+        <div class="stage-status" id="st-inventory">Pending</div>
+      </button>
+      <button type="button" class="stage" id="node-utilization" onclick="selectNode('utilization')">
+        <div class="stage-top"><span class="stage-index">03</span><span class="stage-dot"></span></div>
+        <div class="stage-name">Utilization</div>
+        <div class="stage-status" id="st-utilization">Pending</div>
+      </button>
+      <button type="button" class="stage" id="node-optimization" onclick="selectNode('optimization')">
+        <div class="stage-top"><span class="stage-index">04</span><span class="stage-dot"></span></div>
+        <div class="stage-name">Optimization</div>
+        <div class="stage-status" id="st-optimization">Pending</div>
+      </button>
+      <button type="button" class="stage" id="node-policy" onclick="selectNode('policy')">
+        <div class="stage-top"><span class="stage-index">05</span><span class="stage-dot"></span></div>
+        <div class="stage-name">Policy Gate</div>
+        <div class="stage-status" id="st-policy">Pending</div>
+      </button>
+      <button type="button" class="stage" id="node-verification" onclick="selectNode('verification')">
+        <div class="stage-top"><span class="stage-index">06</span><span class="stage-dot"></span></div>
+        <div class="stage-name">Verification</div>
+        <div class="stage-status" id="st-verification">Pending</div>
+      </button>
+    </div>
+
+    <div id="emptyPipeline" class="surface empty-panel">
+      Click <strong>Start Full Workflow</strong> to execute all 6 nodes and inspect cost reconciliation, utilization, policy citations, and audit logs.
+    </div>
+
+    <div id="resultsWrap" class="hidden">
+      <!-- KPI Strip -->
+      <div class="surface kpi-strip">
+        <div class="kpi-cell">
+          <div class="kpi-label">Run status</div>
+          <div class="kpi-value" id="kpiStatus" style="font-size:1.15rem; margin-top:9px;">-</div>
+          <div class="kpi-sub mono" id="kpiRunId">-</div>
         </div>
-        <div class="flow-wrap">
-          <div class="node-card" id="node-billing" onclick="selectNode('billing')">
-            <div class="node-num">Node 1</div>
-            <div class="node-title">Billing</div>
-            <div class="node-status" id="st-billing">pending</div>
-          </div>
-          <div class="arrow">→</div>
-          <div class="node-card" id="node-inventory" onclick="selectNode('inventory')">
-            <div class="node-num">Node 2</div>
-            <div class="node-title">Inventory</div>
-            <div class="node-status" id="st-inventory">pending</div>
-          </div>
-          <div class="arrow">→</div>
-          <div class="node-card" id="node-utilization" onclick="selectNode('utilization')">
-            <div class="node-num">Node 3</div>
-            <div class="node-title">Utilization</div>
-            <div class="node-status" id="st-utilization">pending</div>
-          </div>
-          <div class="arrow">→</div>
-          <div class="node-card" id="node-optimization" onclick="selectNode('optimization')">
-            <div class="node-num">Node 4</div>
-            <div class="node-title">Optimization</div>
-            <div class="node-status" id="st-optimization">pending</div>
-          </div>
-          <div class="arrow">→</div>
-          <div class="node-card" id="node-policy" onclick="selectNode('policy')">
-            <div class="node-num">Node 5</div>
-            <div class="node-title">Policy Gate</div>
-            <div class="node-status" id="st-policy">pending</div>
-          </div>
-          <div class="arrow">→</div>
-          <div class="node-card" id="node-verification" onclick="selectNode('verification')">
-            <div class="node-num">Node 6</div>
-            <div class="node-title">Verification</div>
-            <div class="node-status" id="st-verification">pending</div>
-          </div>
+        <div class="kpi-cell">
+          <div class="kpi-label">30-day spend</div>
+          <div class="kpi-value num" id="kpiCost">-</div>
+          <div class="kpi-sub num" id="kpiRecon">-</div>
+        </div>
+        <div class="kpi-cell">
+          <div class="kpi-label">Projected savings</div>
+          <div class="kpi-value num" id="kpiProjected" style="color:var(--blue);">-</div>
+          <div class="kpi-sub" id="kpiModel">-</div>
+        </div>
+        <div class="kpi-cell">
+          <div class="kpi-label">Realized savings</div>
+          <div class="kpi-value num" id="kpiRealized" style="color:var(--green);">-</div>
+          <div class="kpi-sub" id="kpiVerify">Advisory / pending</div>
         </div>
       </div>
 
-      <!-- KPIs + Gemini Summary -->
-      <div id="resultsWrap" class="hidden">
-        <div class="kpi-grid">
-          <div class="card">
-            <div class="kpi-label">Run Status</div>
-            <div class="kpi-val" id="kpiStatus">-</div>
-            <div class="kpi-sub" id="kpiRunId">-</div>
-          </div>
-          <div class="card">
-            <div class="kpi-label">30-Day Total Cost</div>
-            <div class="kpi-val" id="kpiCost">-</div>
-            <div class="kpi-sub" id="kpiRecon">-</div>
-          </div>
-          <div class="card">
-            <div class="kpi-label">Projected Savings</div>
-            <div class="kpi-val" id="kpiProjected" style="color:var(--accent);">-</div>
-            <div class="kpi-sub" id="kpiModel">-</div>
-          </div>
-          <div class="card">
-            <div class="kpi-label">Realized Savings</div>
-            <div class="kpi-val" id="kpiRealized" style="color:var(--green);">-</div>
-            <div class="kpi-sub" id="kpiVerify">Pending approval</div>
-          </div>
-        </div>
-
-        <div class="summary-box">
-          <strong style="color:var(--accent);">Executive Summary:</strong>
-          <span id="execSummary">-</span>
-        </div>
-
-        <!-- Node Inspector Panel -->
-        <div class="card">
-          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
-            <h3 style="margin:0;" id="inspectorTitle">Node Inspector</h3>
-            <span class="pill" id="inspectorLatency">-</span>
-          </div>
-          <div id="inspectorBody"></div>
-        </div>
+      <!-- Executive Summary -->
+      <div class="summary-strip">
+        <div class="summary-text"><strong>Executive summary:</strong> <span id="execSummary">-</span></div>
+        <span class="chip" id="summaryModelBadge">-</span>
       </div>
-    </section>
-  </div>
+
+      <!-- Node Inspector -->
+      <div class="surface">
+        <div class="inspector-head">
+          <h2 id="inspectorTitle">Node Inspector</h2>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <span class="chip mono" id="inspectorLatency">-</span>
+          </div>
+        </div>
+        <div class="inspector-body" id="inspectorBody"></div>
+      </div>
+    </div>
+  </section>
 
   <script>
     const NODE_ORDER = ["billing", "inventory", "utilization", "optimization", "policy", "verification"];
@@ -303,9 +658,12 @@
     let lastIdempotencyKey = "";
 
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const fmtMoney = (n, cur = "USD") => `$${Number(n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${cur}`;
 
-    function fillRole(key) {
+    function fillRole(key, role) {
       document.getElementById("apiKeyInput").value = key;
+      document.getElementById("rolePresetManager").classList.toggle("active", role === "manager");
+      document.getElementById("rolePresetApprover").classList.toggle("active", role === "approver");
     }
 
     async function doLogin() {
@@ -313,16 +671,17 @@
       const err = document.getElementById("loginError");
       err.classList.add("hidden");
       try {
-        const res = await fetch("/auth/login", {
-          method: "POST",
-          headers: { "X-API-Key": key }
-        });
-        if (!res.ok) throw new Error("Invalid API key");
+        const res = await fetch("/auth/login", { method: "POST", headers: { "X-API-Key": key } });
+        if (!res.ok) throw new Error("Invalid API key. Use a valid Manager or Approver key.");
         const data = await res.json();
         sessionKey = key;
         sessionRole = data.role;
-        document.getElementById("roleBadgeSetup").textContent = `Role: ${sessionRole}`;
-        document.getElementById("roleBadgePipe").textContent = `Role: ${sessionRole}`;
+
+        document.getElementById("navSubtitle").textContent = "Data source";
+        document.getElementById("navRoleText").textContent = sessionRole;
+        document.getElementById("navRoleChip").classList.remove("hidden");
+        document.getElementById("navLogoutBtn").classList.remove("hidden");
+
         document.getElementById("screenLogin").classList.add("hidden");
         document.getElementById("screenSetup").classList.remove("hidden");
       } catch (e) {
@@ -335,6 +694,12 @@
       sessionKey = "";
       sessionRole = "";
       currentRun = null;
+      currentAudit = [];
+      document.getElementById("navSubtitle").textContent = "Sign in";
+      document.getElementById("navRoleChip").classList.add("hidden");
+      document.getElementById("navSourceChip").classList.add("hidden");
+      document.getElementById("navChangeSourceBtn").classList.add("hidden");
+      document.getElementById("navLogoutBtn").classList.add("hidden");
       document.getElementById("screenSetup").classList.add("hidden");
       document.getElementById("screenPipeline").classList.add("hidden");
       document.getElementById("screenLogin").classList.remove("hidden");
@@ -348,12 +713,26 @@
     }
 
     function goToPipeline() {
-      document.getElementById("sourceBadgePipe").textContent = `Source: ${selectedSource}`;
+      currentRun = null;
+      currentAudit = [];
+      lastIdempotencyKey = "";
+      NODE_ORDER.forEach((n) => setNodeState(n, "", "Pending"));
+      document.getElementById("emptyPipeline").classList.remove("hidden");
+      document.getElementById("resultsWrap").classList.add("hidden");
+      document.getElementById("pipelineError").classList.add("hidden");
+      document.getElementById("pipelineSubtitle").textContent = `Ready · source: ${selectedSource}`;
+
+      document.getElementById("navSubtitle").textContent = "Pipeline";
+      document.getElementById("navSourceChip").textContent = selectedSource === "aws" ? "AWS Live" : "Fixtures";
+      document.getElementById("navSourceChip").classList.remove("hidden");
+      document.getElementById("navChangeSourceBtn").classList.remove("hidden");
+
       document.getElementById("screenSetup").classList.add("hidden");
       document.getElementById("screenPipeline").classList.remove("hidden");
     }
 
     function backToSetup() {
+      document.getElementById("navSubtitle").textContent = "Data source";
       document.getElementById("screenPipeline").classList.add("hidden");
       document.getElementById("screenSetup").classList.remove("hidden");
     }
@@ -370,8 +749,8 @@
       const errBox = document.getElementById("pipelineError");
       errBox.classList.add("hidden");
       btn.disabled = true;
-      btn.textContent = "Running Workflow...";
-      NODE_ORDER.forEach((n) => setNodeState(n, "", "queued"));
+      btn.textContent = "Running pipeline…";
+      NODE_ORDER.forEach((n) => setNodeState(n, "", "Queued"));
 
       const body = { data_source: selectedSource };
       if (selectedSource === "aws") {
@@ -383,74 +762,72 @@
       }
 
       try {
-        // Animate first node immediately while backend executes the full graph
-        setNodeState("billing", "running", "running...");
-        const fetchPromise = fetch("/runs", {
+        setNodeState("billing", "running", "Running…");
+        const res = await fetch("/runs", {
           method: "POST",
           headers: { "Content-Type": "application/json", "X-API-Key": sessionKey },
           body: JSON.stringify(body)
         });
-
-        const res = await fetchPromise;
         if (!res.ok) {
-          const msg = await res.text();
-          throw new Error(`Workflow failed (${res.status}): ${msg}`);
+          throw new Error(`Workflow failed (${res.status}): ${await res.text()}`);
         }
         currentRun = await res.json();
         lastIdempotencyKey = "ui-" + currentRun.run_id;
 
-        // Sequential highlight across all 6 nodes so the user visually sees the flow
         for (const node of ["billing", "inventory", "utilization", "optimization", "policy"]) {
-          setNodeState(node, "running", "running...");
-          await sleep(220);
-          setNodeState(node, "done", "completed");
+          setNodeState(node, "running", "Running…");
+          await sleep(180);
+          const m = (currentRun.metrics || []).find((x) => x.step === NODE_METRIC_MAP[node]);
+          setNodeState(node, "done", m ? `${m.latency_ms.toFixed(0)} ms` : "Done");
         }
         if (currentRun.status === "awaiting_approval") {
-          setNodeState("verification", "waiting", "awaiting approval");
+          setNodeState("verification", "waiting", "Awaiting approval");
         } else {
-          setNodeState("verification", "done", currentRun.verification_result ? "verified" : "advisory only");
+          setNodeState("verification", "done", currentRun.verification_result ? "Verified" : "Advisory only");
         }
 
         await refreshAudit();
         renderKPIs();
-        selectNode(currentRun.status === "awaiting_approval" ? "verification" : "optimization");
+        selectNode(currentRun.status === "awaiting_approval" ? "verification" : "billing");
       } catch (e) {
         errBox.textContent = e.message;
         errBox.classList.remove("hidden");
-        NODE_ORDER.forEach((n) => setNodeState(n, "", "error"));
+        NODE_ORDER.forEach((n) => setNodeState(n, "", "Failed"));
       } finally {
         btn.disabled = false;
-        btn.textContent = "▶ Start Full Workflow";
+        btn.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg> Start Full Workflow`;
       }
     }
 
     async function refreshAudit() {
       if (!currentRun) return;
-      const res = await fetch(`/runs/${currentRun.run_id}/audit`, {
-        headers: { "X-API-Key": sessionKey }
-      });
+      const res = await fetch(`/runs/${currentRun.run_id}/audit`, { headers: { "X-API-Key": sessionKey } });
       currentAudit = res.ok ? await res.json() : [];
     }
 
     function renderKPIs() {
+      document.getElementById("emptyPipeline").classList.add("hidden");
       document.getElementById("resultsWrap").classList.remove("hidden");
-      document.getElementById("pipelineSubtitle").textContent = `Run ${currentRun.run_id} · Snapshot ${currentRun.snapshot_date}`;
-      document.getElementById("kpiStatus").textContent = currentRun.status;
+      document.getElementById("pipelineSubtitle").textContent = `Run ${currentRun.run_id} · Snapshot ${currentRun.snapshot_date} · Source: ${currentRun.data_source}`;
+
+      document.getElementById("kpiStatus").textContent = currentRun.status.replace(/_/g, " ");
       document.getElementById("kpiRunId").textContent = currentRun.run_id;
-      document.getElementById("kpiCost").textContent = `$${currentRun.total_30d_cost.toFixed(2)} ${currentRun.currency}`;
-      document.getElementById("kpiRecon").textContent = `Variance: ${currentRun.reconciliation_variance_pct}% (OK: ${currentRun.reconciled_within_tolerance})`;
-      document.getElementById("kpiProjected").textContent = `$${currentRun.total_projected_monthly_savings.toFixed(2)}/mo`;
-      document.getElementById("kpiModel").textContent = `Model: ${currentRun.model_used}`;
-      document.getElementById("kpiRealized").textContent = `$${currentRun.total_realized_monthly_savings.toFixed(2)}/mo`;
+      document.getElementById("kpiCost").textContent = fmtMoney(currentRun.total_30d_cost, currentRun.currency).replace(" " + currentRun.currency, "");
+      document.getElementById("kpiRecon").textContent = `${currentRun.currency} · Variance ${currentRun.reconciliation_variance_pct}%`;
+      document.getElementById("kpiProjected").textContent = `$${Number(currentRun.total_projected_monthly_savings).toFixed(2)}/mo`;
+      document.getElementById("kpiModel").textContent = `Forecast · ${currentRun.model_used}`;
+      document.getElementById("kpiRealized").textContent = `$${Number(currentRun.total_realized_monthly_savings).toFixed(2)}/mo`;
       document.getElementById("kpiVerify").textContent = currentRun.verification_result
         ? `${currentRun.verification_result.before_state} → ${currentRun.verification_result.after_state}`
-        : (currentRun.status === "awaiting_approval" ? "Waiting for Approver" : "Advisory only");
+        : (currentRun.status === "awaiting_approval" ? "Requires Approver" : "No mutation applied");
+
       document.getElementById("execSummary").textContent = currentRun.executive_summary || "No summary generated.";
+      document.getElementById("summaryModelBadge").textContent = currentRun.model_used;
     }
 
     async function approveLabAction() {
       if (!currentRun || !currentRun.proposed_action) return;
-      setNodeState("verification", "running", "executing...");
+      setNodeState("verification", "running", "Executing…");
       const res = await fetch(`/runs/${currentRun.run_id}/approve`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "X-API-Key": sessionKey },
@@ -464,21 +841,21 @@
       });
       if (!res.ok) {
         alert(await res.text());
-        setNodeState("verification", "waiting", "awaiting approval");
+        setNodeState("verification", "waiting", "Awaiting approval");
         return;
       }
       currentRun = await res.json();
-      setNodeState("verification", "done", "verified");
+      setNodeState("verification", "done", "Verified");
       await refreshAudit();
       renderKPIs();
       selectNode("verification");
     }
 
-    function decisionPill(d) {
-      if (d === "allow_with_approval") return `<span class="pill pill-green">${d}</span>`;
-      if (d === "advisory_only") return `<span class="pill">${d}</span>`;
-      if (d === "deny") return `<span class="pill pill-red">${d}</span>`;
-      return `<span class="pill pill-amber">${d}</span>`;
+    function decisionChip(d) {
+      if (d === "allow_with_approval") return `<span class="chip chip-green"><span class="chip-dot"></span>allow_with_approval</span>`;
+      if (d === "advisory_only") return `<span class="chip chip-blue"><span class="chip-dot"></span>advisory_only</span>`;
+      if (d === "deny") return `<span class="chip chip-red"><span class="chip-dot"></span>deny</span>`;
+      return `<span class="chip chip-amber"><span class="chip-dot"></span>${d}</span>`;
     }
 
     function selectNode(node) {
@@ -486,77 +863,126 @@
       NODE_ORDER.forEach((n) => document.getElementById(`node-${n}`).classList.toggle("selected", n === node));
       if (!currentRun) return;
 
-      const metricName = NODE_METRIC_MAP[node];
-      const metric = (currentRun.metrics || []).find((m) => m.step === metricName);
+      const metric = (currentRun.metrics || []).find((m) => m.step === NODE_METRIC_MAP[node]);
       document.getElementById("inspectorLatency").textContent = metric
-        ? `${metric.latency_ms} ms · tokens=${metric.tokens_used}`
-        : "not yet executed";
+        ? `${metric.latency_ms} ms · ${metric.tokens_used} tok`
+        : "not executed";
 
       const title = document.getElementById("inspectorTitle");
       const body = document.getElementById("inspectorBody");
 
       if (node === "billing") {
-        title.textContent = "Node 1 · Billing Agent Output (30-Day Breakdown)";
-        const rows = (currentRun.billing_records_sample || []).map((r) => `
-          <tr><td>${r.date}</td><td><strong>${r.resource_id}</strong></td><td>${r.service}</td><td>${r.usage_hours} hrs</td><td>$${Number(r.unit_rate).toFixed(4)}/hr</td><td><strong>$${Number(r.cost).toFixed(2)}</strong></td></tr>
-        `).join("");
+        title.textContent = "01 · Billing Agent — 30-Day Cost Breakdown";
+        const rowsData = currentRun.billing_records_sample || [];
+        const maxCost = Math.max(...rowsData.map((r) => Number(r.cost) || 0), 1);
+        const rows = rowsData.map((r) => {
+          const pct = Math.max(2, Math.round((Number(r.cost) / maxCost) * 100));
+          return `
+            <tr>
+              <td class="mono">${r.resource_id}</td>
+              <td>${r.service}</td>
+              <td class="num">${Number(r.usage_hours).toFixed(0)} hrs</td>
+              <td class="num mono">$${Number(r.unit_rate).toFixed(4)}</td>
+              <td class="num" style="min-width:160px;">
+                <strong>$${Number(r.cost).toFixed(2)}</strong>
+                <div class="bar-track"><div class="bar-fill" style="width:${pct}%;"></div></div>
+              </td>
+            </tr>`;
+        }).join("");
         body.innerHTML = `
-          <p class="muted">Expected: <strong>$${currentRun.expected_30d_cost.toFixed(2)}</strong> · Computed: <strong>$${currentRun.total_30d_cost.toFixed(2)}</strong> · Variance: <strong>${currentRun.reconciliation_variance_pct}%</strong></p>
-          <table><thead><tr><th>Snapshot Date</th><th>Resource</th><th>Service</th><th>30-Day Hours</th><th>Unit Rate</th><th>30-Day Cost</th></tr></thead><tbody>${rows}</tbody></table>
+          <div style="display:flex;gap:20px;flex-wrap:wrap;margin-bottom:14px;font-size:0.84rem;">
+            <span class="muted">Expected: <strong class="num" style="color:var(--ink)">${fmtMoney(currentRun.expected_30d_cost, currentRun.currency)}</strong></span>
+            <span class="muted">Computed: <strong class="num" style="color:var(--ink)">${fmtMoney(currentRun.total_30d_cost, currentRun.currency)}</strong></span>
+            <span class="chip chip-green num">Variance ${currentRun.reconciliation_variance_pct}%</span>
+          </div>
+          <table><thead><tr><th>Resource / Service</th><th>Service</th><th>30-Day Hours</th><th>Unit Rate</th><th>30-Day Cost</th></tr></thead><tbody>${rows}</tbody></table>
         `;
       } else if (node === "inventory") {
-        title.textContent = "Node 2 · Inventory Agent Output";
-        const rows = (currentRun.inventory_snapshot || []).map((i) => `
-          <tr><td><strong>${i.resource_id}</strong></td><td>${i.resource_type}</td><td>${i.state}</td><td><code>${JSON.stringify(i.tags)}</code></td><td>${i.provenance}</td></tr>
-        `).join("");
+        title.textContent = "02 · Inventory Agent — Resources & Tags";
+        const items = currentRun.inventory_snapshot || [];
+        const rows = items.map((i) => {
+          const tags = Object.entries(i.tags || {}).map(([k, v]) => `<span class="tag-chip">${k}=${v}</span>`).join("") || `<span class="chip chip-amber">no tags</span>`;
+          return `<tr>
+            <td class="mono"><strong>${i.resource_id}</strong></td>
+            <td>${i.resource_type}</td>
+            <td><span class="chip">${i.state}</span></td>
+            <td>${tags}</td>
+            <td class="mono muted">${i.provenance}</td>
+          </tr>`;
+        }).join("");
+        const unmatched = currentRun.unmatched_resources || [];
         body.innerHTML = `
-          <p class="muted">Unmatched resources: <strong>${(currentRun.unmatched_resources || []).join(", ") || "None"}</strong></p>
-          <table><thead><tr><th>Resource ID</th><th>Type</th><th>State</th><th>Tags</th><th>Source</th></tr></thead><tbody>${rows}</tbody></table>
+          <p class="muted" style="font-size:0.82rem;margin:0 0 12px;">
+            Discovered <strong>${items.length}</strong> resource(s) · Unmatched billing items: <strong>${unmatched.length}</strong>
+            ${unmatched.length ? `<span class="mono" style="margin-left:6px;">(${unmatched.slice(0, 5).join(", ")}${unmatched.length > 5 ? ", …" : ""})</span>` : ""}
+          </p>
+          <table><thead><tr><th>Resource ID</th><th>Type</th><th>State</th><th>Tags</th><th>Provenance</th></tr></thead><tbody>${rows}</tbody></table>
         `;
       } else if (node === "utilization") {
-        title.textContent = "Node 3 · Utilization Agent Output";
-        const rows = (currentRun.utilization_summary || []).map((u) => `
-          <tr><td><strong>${u.resource_id}</strong></td><td>${u.samples}</td><td>${u.cpu_avg_pct !== null ? u.cpu_avg_pct + "%" : "N/A"}</td><td>${u.mem_avg_pct !== null ? u.mem_avg_pct + "%" : '<span class="pill pill-amber">missing</span>'}</td></tr>
-        `).join("");
+        title.textContent = "03 · Utilization Agent — 30-Day CPU & Memory";
+        const items = currentRun.utilization_summary || [];
+        if (!items.length) {
+          body.innerHTML = `<div class="callout callout-amber">No active CloudWatch utilization datapoints were returned (instances may be stopped/terminated or lack the CloudWatch Agent).</div>`;
+          return;
+        }
+        const rows = items.map((u) => {
+          const cpuCell = u.cpu_avg_pct !== null
+            ? `<strong class="num">${u.cpu_avg_pct}%</strong><div class="bar-track"><div class="bar-fill ${u.cpu_avg_pct < 10 ? "bar-fill-amber" : "bar-fill-green"}" style="width:${Math.min(100, Math.max(3, u.cpu_avg_pct))}%;"></div></div>`
+            : `<span class="chip chip-amber">missing</span>`;
+          const memCell = u.mem_avg_pct !== null
+            ? `<strong class="num">${u.mem_avg_pct}%</strong><div class="bar-track"><div class="bar-fill ${u.mem_avg_pct < 20 ? "bar-fill-amber" : "bar-fill-green"}" style="width:${Math.min(100, Math.max(3, u.mem_avg_pct))}%;"></div></div>`
+            : `<span class="chip chip-amber">missing</span>`;
+          return `<tr><td class="mono"><strong>${u.resource_id}</strong></td><td class="num">${u.samples}</td><td>${cpuCell}</td><td>${memCell}</td></tr>`;
+        }).join("");
         body.innerHTML = `<table><thead><tr><th>Resource ID</th><th>Samples</th><th>Avg CPU</th><th>Avg Memory</th></tr></thead><tbody>${rows}</tbody></table>`;
       } else if (node === "optimization") {
-        title.textContent = "Node 4 · Optimization Agent (Deterministic Math + Gemini)";
+        title.textContent = "04 · Optimization Agent — Deterministic Savings Formulas";
         const rows = (currentRun.findings || []).map((f) => `
-          <tr><td><strong>${f.resource_id}</strong></td><td>${f.finding_status}</td><td>$${f.monthly_cost.toFixed(2)}</td><td><strong>$${f.projected_monthly_savings.toFixed(2)}</strong></td><td>${f.assumptions}</td></tr>
+          <tr>
+            <td class="mono"><strong>${f.resource_id}</strong></td>
+            <td><span class="chip">${f.finding_status}</span></td>
+            <td class="num">$${Number(f.monthly_cost).toFixed(2)}</td>
+            <td class="num"><strong>$${Number(f.projected_monthly_savings).toFixed(2)}</strong></td>
+            <td style="font-size:0.81rem;">${f.assumptions}</td>
+          </tr>
         `).join("");
         body.innerHTML = `<table><thead><tr><th>Resource</th><th>Finding</th><th>Monthly Cost</th><th>Projected Savings</th><th>Formula &amp; Assumptions</th></tr></thead><tbody>${rows}</tbody></table>`;
       } else if (node === "policy") {
-        title.textContent = "Node 5 · Deterministic Policy Gate & pgvector Citations";
+        title.textContent = "05 · Policy Gate — Deterministic Rules & pgvector Citations";
         const rows = (currentRun.findings || []).map((f) => {
-          const cites = (f.citations || []).map((c) => `${c.doc_id} v${c.version}`).join(", ") || "none";
-          return `<tr><td><strong>${f.resource_id}</strong></td><td>${decisionPill(f.policy_decision)}</td><td>${f.policy_reason}</td><td>${cites}</td></tr>`;
+          const cites = (f.citations || []).map((c) => `<span class="tag-chip">${c.doc_id} v${c.version}</span>`).join("") || `<span class="muted">none</span>`;
+          return `<tr>
+            <td class="mono"><strong>${f.resource_id}</strong></td>
+            <td>${decisionChip(f.policy_decision)}</td>
+            <td>${f.policy_reason}</td>
+            <td>${cites}</td>
+          </tr>`;
         }).join("");
         body.innerHTML = `<table><thead><tr><th>Resource</th><th>Decision</th><th>Reason</th><th>Cited Policies</th></tr></thead><tbody>${rows}</tbody></table>`;
       } else if (node === "verification") {
-        title.textContent = "Node 6 · Verification, Approval & UTC Audit Trail";
+        title.textContent = "06 · Verification — Approval, Execution & UTC Audit Log";
         let actionHtml = "";
         if (currentRun.status === "awaiting_approval" && currentRun.proposed_action) {
           const p = currentRun.proposed_action;
-          const canApprove = sessionRole === "approver";
           actionHtml = `
-            <div style="background:rgba(245,158,11,0.12);border:1px solid var(--amber);border-radius:10px;padding:14px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
-              <div><strong>Pending Approval:</strong> ${p.scope_diff} (Est. $${p.projected_monthly_savings}/mo)</div>
-              ${canApprove
-                ? `<button class="btn btn-green" onclick="approveLabAction()">✓ Approve &amp; Stop Lab Instance</button>`
-                : `<span class="pill pill-red">Sign in as Approver to execute</span>`}
+            <div class="callout callout-amber">
+              <div><strong>Pending owner approval:</strong> ${p.scope_diff} <span class="num">(Projected $${p.projected_monthly_savings}/mo)</span></div>
+              ${sessionRole === "approver"
+                ? `<button class="btn btn-approve" onclick="approveLabAction()">Approve &amp; Stop Lab Instance</button>`
+                : `<span class="chip chip-red">Sign in as Approver to execute</span>`}
             </div>`;
         } else if (currentRun.verification_result) {
           const v = currentRun.verification_result;
           actionHtml = `
-            <div style="background:rgba(34,197,94,0.12);border:1px solid var(--green);border-radius:10px;padding:14px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
-              <div><strong>Verified:</strong> ${v.target_resource_id} (${v.before_state} → ${v.after_state}) · Realized: $${v.realized_monthly_savings}/mo</div>
+            <div class="callout callout-green">
+              <div><strong>Verified transition:</strong> <span class="mono">${v.target_resource_id}</span> (${v.before_state} → ${v.after_state}) · Realized savings: <strong class="num">$${v.realized_monthly_savings}/mo</strong></div>
               ${sessionRole === "approver"
-                ? `<button class="btn btn-secondary btn-small" onclick="approveLabAction()">Test Idempotency (Replay Approval)</button>`
+                ? `<button class="btn btn-secondary btn-sm" onclick="approveLabAction()">Replay Approval (Test Idempotency)</button>`
                 : ""}
             </div>`;
         }
-        const auditText = currentAudit.map((e) => `[${e.timestamp_utc}] ${e.event_type} (${e.actor}) -> ${e.decision} ${e.target || ""}`).join("\n");
-        body.innerHTML = `${actionHtml}<h4 style="margin:8px 0;">UTC Audit Trail</h4><pre>${auditText || "No audit events yet."}</pre>`;
+        const auditText = currentAudit.map((e) => `[${e.timestamp_utc}] ${e.event_type}  actor=${e.actor}  decision=${e.decision}${e.target ? "  target=" + e.target : ""}`).join("\n");
+        body.innerHTML = `${actionHtml}<div class="kpi-label" style="margin:6px 0 8px;">Immutable UTC Audit Trail</div><pre class="audit-log">${auditText || "No audit events recorded."}</pre>`;
       }
     }
   </script>

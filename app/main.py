@@ -69,15 +69,15 @@ def get_run(run_id: str, _: str = Depends(require_manager)) -> RunReport:
 
 
 @app.post("/runs/{run_id}/approve", response_model=RunReport)
-def approve_run(run_id: str, req: ApprovalRequest, _: str = Depends(require_approver)) -> RunReport:
+def approve_run(run_id: str, req: ApprovalRequest, actor: str = Depends(require_approver)) -> RunReport:
     try:
-        return _service.approve_and_execute(run_id=run_id, req=req)
+        return _service.approve_and_execute(run_id=run_id, req=req, authenticated_approver=actor)
     except KeyError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except PermissionError as exc:
         raise HTTPException(status_code=403, detail=str(exc)) from exc
     except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
 
 
 @app.get("/runs/{run_id}/audit", response_model=list[AuditEvent])

@@ -8,6 +8,7 @@ from fastapi import Body, Depends, FastAPI, Header, HTTPException, status
 from fastapi.responses import HTMLResponse
 
 from app.config import settings
+from app.rightsizing.router import build_router
 from app.schemas import ApprovalRequest, AuditEvent, RunReport, RunRequest
 from app.storage import create_state_store
 from app.workflow import FinOpsService
@@ -83,3 +84,6 @@ def approve_run(run_id: str, req: ApprovalRequest, actor: str = Depends(require_
 @app.get("/runs/{run_id}/audit", response_model=list[AuditEvent])
 def get_audit(run_id: str, _: str = Depends(require_manager)) -> list[AuditEvent]:
     return _store.get_audit_events(run_id)
+
+
+app.include_router(build_router(require_manager))

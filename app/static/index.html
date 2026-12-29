@@ -290,6 +290,37 @@
     .stage.waiting .stage-dot { background: var(--amber); box-shadow: 0 0 0 4px rgba(181, 71, 8, 0.14); }
     .stage.waiting { background: var(--amber-bg); border-bottom-color: var(--amber); }
 
+    /* Node Spinner & Pipeline Progress Bar */
+    .stage-spinner {
+      display: inline-block;
+      width: 11px;
+      height: 11px;
+      border: 2px solid rgba(23, 92, 211, 0.25);
+      border-top-color: var(--blue);
+      border-radius: 50%;
+      animation: sp03-spin 0.7s linear infinite;
+      vertical-align: -1px;
+      margin-right: 4px;
+    }
+    @keyframes sp03-spin { to { transform: rotate(360deg); } }
+    .progress-track {
+      height: 4px;
+      width: 100%;
+      background: #eaecf0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin: -10px 0 18px;
+    }
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: var(--blue);
+      transition: width 0.3s ease, background 0.3s ease;
+    }
+    .progress-bar.complete { background: var(--green); }
+    .progress-bar.waiting { background: var(--amber); }
+    .progress-bar.error { background: var(--red); }
+
     .stage-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
     .stage-index { font-family: var(--font-mono); font-size: 0.7rem; color: var(--ink-muted); font-weight: 500; }
     .stage-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--border-strong); transition: all 0.2s; }
@@ -589,6 +620,9 @@
         <div class="stage-status" id="st-verification">Pending</div>
       </button>
     </div>
+    <div class="progress-track" aria-label="Pipeline progress">
+      <div class="progress-bar" id="pipelineProgressBar"></div>
+    </div>
 
     <div id="emptyPipeline" class="surface empty-panel">
       Click <strong>Start Full Workflow</strong> to execute all 6 nodes and inspect cost reconciliation, utilization, policy citations, and audit logs.
@@ -717,6 +751,7 @@
       currentAudit = [];
       lastIdempotencyKey = "";
       NODE_ORDER.forEach((n) => setNodeState(n, "", "Pending"));
+      setProgress(0);
       document.getElementById("emptyPipeline").classList.remove("hidden");
       document.getElementById("resultsWrap").classList.add("hidden");
       document.getElementById("pipelineError").classList.add("hidden");
@@ -737,11 +772,23 @@
       document.getElementById("screenSetup").classList.remove("hidden");
     }
 
+    function setProgress(pct, cls = "") {
+      const bar = document.getElementById("pipelineProgressBar");
+      bar.style.width = `${pct}%`;
+      bar.classList.remove("complete", "waiting", "error");
+      if (cls) bar.classList.add(cls);
+    }
+
     function setNodeState(node, cls, text) {
       const el = document.getElementById(`node-${node}`);
       el.classList.remove("running", "done", "waiting");
       if (cls) el.classList.add(cls);
-      document.getElementById(`st-${node}`).textContent = text;
+      const stEl = document.getElementById(`st-${node}`);
+      if (cls === "running") {
+        stEl.innerHTML = `<span class="stage-spinner"></span>${text}`;
+      } else {
+        stEl.textContent = text;
+      }
     }
 
     async function startFullWorkflow() {
@@ -761,8 +808,16 @@
         };
       }
 
+      const startTs = performance.now();
+      const subtitleEl = document.getElementById("pipelineSubtitle");
+      const timer = setInterval(() => {
+        const secs = ((performance.now() - startTs) / 1000).toFixed(1);
+        subtitleEl.textContent = `Running full workflow… ${secs}s elapsed`;
+      }, 200);
+
       try {
-        setNodeState("billing", "running", "Running…");
+        setProgress(15);
+        setNodeState("billing", "running", "Fetching…");
         const res = await fetch("/runs", {
           method: "POST",
           headers: { "Content-Type": "application/json", "X-API-Key": sessionKey },
@@ -774,16 +829,21 @@
         currentRun = await res.json();
         lastIdempotencyKey = "ui-" + currentRun.run_id;
 
-        for (const node of ["billing", "inventory", "utilization", "optimization", "policy"]) {
-          setNodeState(node, "running", "Running…");
-          await sleep(180);
+        const doneSteps = ["billing", "inventory", "utilization", "optimization", "policy"];
+        for (let i = 0; i < doneSteps.length; i++) {
+          const node = doneSteps[i];
+          setNodeState(node, "running", "Processing…");
+          setProgress(Math.round(((i + 1) / 6) * 100));
+          await sleep(160);
           const m = (currentRun.metrics || []).find((x) => x.step === NODE_METRIC_MAP[node]);
           setNodeState(node, "done", m ? `${m.latency_ms.toFixed(0)} ms` : "Done");
         }
         if (currentRun.status === "awaiting_approval") {
           setNodeState("verification", "waiting", "Awaiting approval");
+          setProgress(85, "waiting");
         } else {
           setNodeState("verification", "done", currentRun.verification_result ? "Verified" : "Advisory only");
+          setProgress(100, "complete");
         }
 
         await refreshAudit();
@@ -792,8 +852,10 @@
       } catch (e) {
         errBox.textContent = e.message;
         errBox.classList.remove("hidden");
+        setProgress(100, "error");
         NODE_ORDER.forEach((n) => setNodeState(n, "", "Failed"));
       } finally {
+        clearInterval(timer);
         btn.disabled = false;
         btn.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg> Start Full Workflow`;
       }

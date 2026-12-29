@@ -9,6 +9,7 @@ from fastapi.responses import HTMLResponse
 
 from app.config import settings
 from app.rightsizing.router import build_router
+from app.scheduler.router import build_router as build_scheduler_router
 from app.schemas import ApprovalRequest, AuditEvent, RunReport, RunRequest
 from app.storage import create_state_store
 from app.workflow import FinOpsService
@@ -87,3 +88,4 @@ def get_audit(run_id: str, _: str = Depends(require_manager)) -> list[AuditEvent
 
 
 app.include_router(build_router(require_manager))
+app.include_router(build_scheduler_router(require_manager))

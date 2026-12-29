@@ -135,7 +135,9 @@
 
     const key = getApiKey();
     const src = (typeof selectedSource === "string" && selectedSource) ? selectedSource : "fixture";
-    const payload = { data_source: src };
+    const windowDays = Number((document.getElementById("windowDaysSelect") || {}).value || 30);
+    const cacheKey = src + ":" + windowDays;
+    const payload = { data_source: src, window_days: windowDays };
     if (src === "aws") {
       payload.aws = {
         region: (document.getElementById("awsRegion") || {}).value || "us-east-1",
@@ -156,7 +158,7 @@
       }
       const data = await res.json();
       lastData = data;
-      lastSource = src;
+      lastSource = cacheKey;
       renderReport(data, body);
     } catch (err) {
       body.innerHTML = '<div class="callout callout-red">Error: ' + esc(err.message) + "</div>";
@@ -176,12 +178,14 @@
     const body = document.getElementById("sc-body");
     screen.classList.add("open");
     const src = (typeof selectedSource === "string" && selectedSource) ? selectedSource : "fixture";
-    if (lastData && lastSource === src) {
+    const windowDays = Number((document.getElementById("windowDaysSelect") || {}).value || 30);
+    const cacheKey = src + ":" + windowDays;
+    if (lastData && lastSource === cacheKey) {
       renderReport(lastData, body);
     } else {
       body.innerHTML =
         '<div class="surface empty-panel">' +
-        'Click <strong>▶ Run Schedule Analysis</strong> above to detect active vs. off-hours windows for all EC2 instances (<strong>' + esc(src) + "</strong>)." +
+        'Click <strong>▶ Run Schedule Analysis</strong> above to detect active vs. off-hours windows for all EC2 instances (<strong>' + esc(src) + ", " + esc(windowDays) + "d window</strong>)." +
         "</div>";
     }
   }

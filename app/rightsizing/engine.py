@@ -68,6 +68,7 @@ def _build_notes(instance: dict[str, Any]) -> list[str]:
 def evaluate_instance(
     instance: dict[str, Any],
     catalog: dict[str, Any],
+    min_unique_days: int = MIN_UNIQUE_DAYS,
 ) -> dict[str, Any]:
     """Evaluate a single EC2 instance against the 8 ordered rightsizing rules."""
     types = catalog["instance_types"]
@@ -129,12 +130,12 @@ def evaluate_instance(
         cat = spec.get("category") if spec else "unknown"
         return _result("manual_review", f"Instance category '{cat}' requires manual review.")
 
-    # Rule 4: Fewer than 27 unique dates with both CPU and memory
+    # Rule 4: Fewer than required unique dates with both CPU and memory
     valid_days = _unique_complete_days(instance.get("daily_metrics", []))
-    if len(valid_days) < MIN_UNIQUE_DAYS:
+    if len(valid_days) < min_unique_days:
         return _result(
             "insufficient_data",
-            f"Only {len(valid_days)} unique days with complete CPU and memory metrics ({MIN_UNIQUE_DAYS} required).",
+            f"Only {len(valid_days)} unique days with complete CPU and memory metrics ({min_unique_days} required).",
         )
 
     cpu_avg = round(sum(float(d["cpu_avg_pct"]) for d in valid_days) / len(valid_days), 2)
@@ -276,9 +277,13 @@ def analyze_from_inventory_and_utilization(
     inventory: list[dict[str, Any]],
     utilization: list[dict[str, Any]],
     data_source: str = "fixture",
+    window_days: int = 30,
     catalog_path: Optional[Path] = None,
 ) -> dict[str, Any]:
     """Evaluate all compute instances from the main pipeline (fixture or live AWS)."""
+    import math
+
+    min_days = max(1, math.ceil(window_days * 0.9))
     catalog = load_json(catalog_path or DEFAULT_CATALOG_PATH)
 
     util_by_id: dict[str, list[dict[str, Any]]] = {}
@@ -321,7 +326,7 @@ def analyze_from_inventory_and_utilization(
             }
         )
 
-    results = [evaluate_instance(inst, catalog) for inst in instances]
+    results = [evaluate_instance(inst, catalog, min_unique_days=min_days) for inst in instances]
     counts = {
         "possible": sum(1 for r in results if r["status"] == "possible"),
         "not_possible": sum(1 for r in results if r["status"] == "not_possible"),
@@ -332,10 +337,13 @@ def analyze_from_inventory_and_utilization(
         sum(float(r["projected_monthly_saving"]) for r in results if r["projected_monthly_saving"] is not None),
         2,
     )
+    label = "Projected, advice only" if window_days >= 30 else f"Projected from {window_days}d sample, advice only"
     return {
-        "label": "Projected, advice only",
+        "label": label,
         "advice_only": True,
         "data_source": data_source,
+        "window_days": window_days,
+        "min_required_days": min_days,
         "currency": catalog.get("currency", "USD"),
         "hours_per_month": catalog.get("hours_per_month", 720),
         "catalog_provenance": catalog.get("provenance", "unknown"),

@@ -17,6 +17,7 @@ PANEL_JS_PATH = Path(__file__).parent / "panel.js"
 
 def _run_unified_analysis(req: Optional[RunRequest] = None) -> dict:
     source = req.data_source if req else "fixture"
+    window_days = int(req.window_days) if req else 30
     aws_cfg = req.aws if req and req.aws else None
     ak = aws_cfg.access_key_id if aws_cfg else None
     sk = aws_cfg.secret_access_key if aws_cfg else None
@@ -35,7 +36,7 @@ def _run_unified_analysis(req: Optional[RunRequest] = None) -> dict:
                 utilization.extend(
                     get_utilization_metrics(
                         resource_id=item["resource_id"],
-                        days=30,
+                        days=window_days,
                         data_source="aws",
                         aws_access_key_id=ak,
                         aws_secret_access_key=sk,
@@ -43,9 +44,9 @@ def _run_unified_analysis(req: Optional[RunRequest] = None) -> dict:
                     )
                 )
     else:
-        utilization = get_utilization_metrics(days=30, data_source="fixture")
+        utilization = get_utilization_metrics(days=window_days, data_source="fixture")
 
-    return analyze_from_inventory_and_utilization(inventory, utilization, data_source=source)
+    return analyze_from_inventory_and_utilization(inventory, utilization, data_source=source, window_days=window_days)
 
 
 def build_router(require_manager: Callable) -> APIRouter:

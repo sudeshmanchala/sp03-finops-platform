@@ -18,13 +18,14 @@ PANEL_JS_PATH = Path(__file__).parent / "panel.js"
 
 def _fetch_live_hourly_profile(
     resource_id: str,
+    window_days: int,
     access_key_id: Optional[str],
     secret_access_key: Optional[str],
     region_name: Optional[str],
 ) -> list[Optional[float]]:
     cw = _readonly_session(access_key_id, secret_access_key, region_name).client("cloudwatch")
     end_dt = date.today()
-    start_dt = end_dt - timedelta(days=7)
+    start_dt = end_dt - timedelta(days=window_days)
     resp = cw.get_metric_statistics(
         Namespace="AWS/EC2",
         MetricName="CPUUtilization",
@@ -43,6 +44,7 @@ def _fetch_live_hourly_profile(
 
 def _run_schedule_analysis(req: Optional[RunRequest] = None) -> dict:
     source = req.data_source if req else "fixture"
+    window_days = int(req.window_days) if req else 30
     aws_cfg = req.aws if req and req.aws else None
     ak = aws_cfg.access_key_id if aws_cfg else None
     sk = aws_cfg.secret_access_key if aws_cfg else None
@@ -56,14 +58,18 @@ def _run_schedule_analysis(req: Optional[RunRequest] = None) -> dict:
     )
     if source == "aws":
         profiles = {
-            item["resource_id"]: _fetch_live_hourly_profile(item["resource_id"], ak, sk, region)
+            item["resource_id"]: _fetch_live_hourly_profile(item["resource_id"], window_days, ak, sk, region)
             for item in inventory
             if item.get("resource_type") == "compute"
         }
     else:
         profiles = load_fixture_profiles()
 
-    return analyze_schedules(inventory, profiles, data_source=source)
+    result = analyze_schedules(inventory, profiles, data_source=source)
+    result["window_days"] = window_days
+    if window_days < 30:
+        result["label"] = f"Projected from {window_days}d sample, advice only"
+    return result
 
 
 def build_router(require_manager: Callable) -> APIRouter:

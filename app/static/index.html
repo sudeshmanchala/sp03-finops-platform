@@ -578,11 +578,21 @@
         <div class="pipeline-meta" id="pipelineSubtitle">Ready to run full workflow</div>
       </div>
       <div style="display:flex; gap:8px; align-items:center;">
+        <select id="windowDaysSelect" aria-label="Evaluation window" style="height:36px;padding:0 10px;border:1px solid var(--border-strong);border-radius:var(--radius-sm);background:var(--surface);color:var(--ink);font-family:inherit;font-size:0.84rem;font-weight:500;">
+          <option value="1">1 day</option>
+          <option value="7">7 days</option>
+          <option value="15">15 days</option>
+          <option value="30" selected>30 days</option>
+        </select>
         <button id="startBtn" class="btn btn-primary" onclick="startFullWorkflow()">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
           Start Full Workflow
         </button>
       </div>
+    </div>
+
+    <div id="shortWindowBanner" class="callout callout-amber hidden">
+      <span><strong>Short evaluation window selected:</strong> Savings &amp; utilization decisions use only the selected window (advisory estimate—collect 30 days for production confidence).</span>
     </div>
 
     <div id="pipelineError" class="callout callout-red hidden"></div>
@@ -802,7 +812,11 @@
       btn.textContent = "Running pipeline…";
       NODE_ORDER.forEach((n) => setNodeState(n, "", "Queued"));
 
-      const body = { data_source: selectedSource };
+      const windowDays = Number((document.getElementById("windowDaysSelect") || {}).value || 30);
+      const shortBanner = document.getElementById("shortWindowBanner");
+      if (shortBanner) shortBanner.classList.toggle("hidden", windowDays >= 30);
+
+      const body = { data_source: selectedSource, window_days: windowDays };
       if (selectedSource === "aws") {
         body.aws = {
           region: document.getElementById("awsRegion").value.trim() || "us-east-1",
@@ -876,7 +890,7 @@
       document.getElementById("pipelineSubtitle").textContent = `Run ${currentRun.run_id} · Snapshot ${currentRun.snapshot_date} · Source: ${currentRun.data_source}`;
 
       document.getElementById("kpiStatus").textContent = currentRun.status.replace(/_/g, " ");
-      document.getElementById("kpiRunId").textContent = currentRun.run_id;
+      document.getElementById("kpiRunId").textContent = `${currentRun.run_id} · ${currentRun.window_days || 30}d window (min ${currentRun.min_required_days || 27}d)`;
       document.getElementById("kpiCost").textContent = fmtMoney(currentRun.total_30d_cost, currentRun.currency).replace(" " + currentRun.currency, "");
       document.getElementById("kpiRecon").textContent = `${currentRun.currency} · Variance ${currentRun.reconciliation_variance_pct}%`;
       document.getElementById("kpiProjected").textContent = `$${Number(currentRun.total_projected_monthly_savings).toFixed(2)}/mo`;

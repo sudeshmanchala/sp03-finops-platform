@@ -198,7 +198,9 @@
 
     const key = getApiKey();
     const src = (typeof selectedSource === "string" && selectedSource) ? selectedSource : "fixture";
-    const payload = { data_source: src };
+    const windowDays = Number((document.getElementById("windowDaysSelect") || {}).value || 30);
+    const cacheKey = src + ":" + windowDays;
+    const payload = { data_source: src, window_days: windowDays };
     if (src === "aws") {
       const regionEl = document.getElementById("awsRegion");
       const akEl = document.getElementById("awsKey");
@@ -222,7 +224,7 @@
       }
       const data = await res.json();
       lastData = data;
-      lastSource = src;
+      lastSource = cacheKey;
       renderReport(data, body);
     } catch (err) {
       body.innerHTML = '<div class="callout callout-red">Error: ' + esc(err.message) + "</div>";
@@ -240,12 +242,14 @@
     const body = document.getElementById("rs-body");
     screen.classList.add("open");
     const src = (typeof selectedSource === "string" && selectedSource) ? selectedSource : "fixture";
-    if (lastData && lastSource === src) {
+    const windowDays = Number((document.getElementById("windowDaysSelect") || {}).value || 30);
+    const cacheKey = src + ":" + windowDays;
+    if (lastData && lastSource === cacheKey) {
       renderReport(lastData, body);
     } else {
       body.innerHTML =
         '<div class="surface empty-panel">' +
-        'Click <strong>▶ Run Rightsizing Analysis</strong> above to evaluate all EC2 instances for <strong>' + esc(src) + "</strong>." +
+        'Click <strong>▶ Run Rightsizing Analysis</strong> above to evaluate all EC2 instances for <strong>' + esc(src) + " (" + esc(windowDays) + "d window)</strong>." +
         "</div>";
     }
   }

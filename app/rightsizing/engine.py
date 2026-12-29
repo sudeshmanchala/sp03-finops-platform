@@ -270,3 +270,81 @@ def analyze_rightsizing(
         },
         "instances": results,
     }
+
+
+def analyze_from_inventory_and_utilization(
+    inventory: list[dict[str, Any]],
+    utilization: list[dict[str, Any]],
+    data_source: str = "fixture",
+    catalog_path: Optional[Path] = None,
+) -> dict[str, Any]:
+    """Evaluate all compute instances from the main pipeline (fixture or live AWS)."""
+    catalog = load_json(catalog_path or DEFAULT_CATALOG_PATH)
+
+    util_by_id: dict[str, list[dict[str, Any]]] = {}
+    for row in utilization:
+        rid = row.get("resource_id")
+        if not rid:
+            continue
+        util_by_id.setdefault(rid, []).append(
+            {
+                "date": row.get("date"),
+                "cpu_avg_pct": row.get("cpu_avg_pct"),
+                "cpu_p95_pct": row.get("cpu_p95_pct", row.get("cpu_avg_pct")),
+                "mem_avg_pct": row.get("mem_avg_pct"),
+                "mem_p95_pct": row.get("mem_p95_pct", row.get("mem_avg_pct")),
+            }
+        )
+
+    instances: list[dict[str, Any]] = []
+    for item in inventory:
+        if item.get("resource_type") != "compute":
+            continue
+        tags = item.get("tags") or {}
+        env = tags.get("env")
+        protected = str(tags.get("protected", "")).lower() == "true" or (str(env or "").lower() == "prod")
+        instances.append(
+            {
+                "instance_id": item["resource_id"],
+                "instance_type": item.get("instance_type", "unknown"),
+                "state": item.get("state", "unknown"),
+                "env": env or "",
+                "owner": tags.get("owner"),
+                "protected": protected,
+                "purchase_option": item.get("purchase_option", "on-demand"),
+                "architecture": item.get("architecture", "x86_64"),
+                "root_device_type": item.get("root_device_type", "ebs"),
+                "attached_volume_count": int(item.get("attached_volume_count", 1)),
+                "public_ip_type": item.get("public_ip_type", "unknown"),
+                "lb_group_size": int(item.get("lb_group_size", 1)),
+                "daily_metrics": util_by_id.get(item["resource_id"], []),
+            }
+        )
+
+    results = [evaluate_instance(inst, catalog) for inst in instances]
+    counts = {
+        "possible": sum(1 for r in results if r["status"] == "possible"),
+        "not_possible": sum(1 for r in results if r["status"] == "not_possible"),
+        "insufficient_data": sum(1 for r in results if r["status"] == "insufficient_data"),
+        "manual_review": sum(1 for r in results if r["status"] == "manual_review"),
+    }
+    total_saving = round(
+        sum(float(r["projected_monthly_saving"]) for r in results if r["projected_monthly_saving"] is not None),
+        2,
+    )
+    return {
+        "label": "Projected, advice only",
+        "advice_only": True,
+        "data_source": data_source,
+        "currency": catalog.get("currency", "USD"),
+        "hours_per_month": catalog.get("hours_per_month", 720),
+        "catalog_provenance": catalog.get("provenance", "unknown"),
+        "instances_provenance": "aws-ec2-cloudwatch" if data_source == "aws" else "synthetic-fixture-v2",
+        "price_note": catalog.get("note", ""),
+        "summary": {
+            "total_instances": len(results),
+            "counts": counts,
+            "total_projected_monthly_saving": total_saving,
+        },
+        "instances": results,
+    }

@@ -139,8 +139,9 @@ def test_spot_instance_and_unknown_ip_note():
 
 def test_existing_billing_totals_unchanged():
     billing = json.loads(Path("fixtures/billing.json").read_text(encoding="utf-8"))
-    assert billing["expected_total_cost"] == 316.0
-    assert round(sum(float(r["cost"]) for r in billing["records"]), 2) == 316.0
+    # Original $316.00 + i-lab-oversized-01 ($72.00) + i-lab-m5-01 ($276.48) = $664.48
+    assert billing["expected_total_cost"] == 664.48
+    assert round(sum(float(r["cost"]) for r in billing["records"]), 2) == 664.48
 
 
 def test_rightsizing_api_auth_and_panel_script():
@@ -154,10 +155,21 @@ def test_rightsizing_api_auth_and_panel_script():
     # Missing API key must be rejected
     assert client.get("/rightsizing").status_code == 401
 
-    # Valid manager API key returns report with exact $424.08 projected saving
+    # Valid manager API key returns unified main-pipeline EC2 instances (7 EC2s, 2 downgradable)
     ok = client.get("/rightsizing", headers={"X-API-Key": settings.api_key_manager})
     assert ok.status_code == 200
-    assert ok.json()["summary"]["total_projected_monthly_saving"] == 424.08
+    data = ok.json()
+    assert data["summary"]["total_instances"] == 7
+    assert data["summary"]["counts"]["possible"] == 2
+    assert data["summary"]["total_projected_monthly_saving"] == 243.36
+    by_id = {r["instance_id"]: r for r in data["instances"]}
+    assert by_id["i-lab-oversized-01"]["suggested_type"] == "t3.medium"
+    assert by_id["i-lab-m5-01"]["suggested_type"] == "m5.large"
+
+    # POST /rightsizing with explicit fixture source works identically
+    ok_post = client.post("/rightsizing", json={"data_source": "fixture"}, headers={"X-API-Key": settings.api_key_manager})
+    assert ok_post.status_code == 200
+    assert ok_post.json()["summary"]["total_projected_monthly_saving"] == 243.36
 
     # Panel JS is served cleanly and holds no hardcoded fixture data
     panel = client.get("/rightsizing/panel.js")

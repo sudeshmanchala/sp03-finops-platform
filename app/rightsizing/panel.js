@@ -193,8 +193,25 @@
     body.innerHTML = '<div class="surface" style="padding:28px;text-align:center;color:#667085;">Loading rightsizing analysis…</div>';
 
     const key = getApiKey();
+    const src = (typeof selectedSource === "string" && selectedSource) ? selectedSource : "fixture";
+    const payload = { data_source: src };
+    if (src === "aws") {
+      const regionEl = document.getElementById("awsRegion");
+      const akEl = document.getElementById("awsKey");
+      const skEl = document.getElementById("awsSecret");
+      payload.aws = {
+        region: regionEl ? (regionEl.value.trim() || "us-east-1") : "us-east-1",
+        access_key_id: akEl ? akEl.value.trim() : "",
+        secret_access_key: skEl ? skEl.value.trim() : ""
+      };
+    }
+
     try {
-      const res = await fetch("/rightsizing", { headers: { "X-API-Key": key } });
+      const res = await fetch("/rightsizing", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-API-Key": key },
+        body: JSON.stringify(payload)
+      });
       if (!res.ok) {
         body.innerHTML = '<div class="callout callout-red">Failed to load rightsizing (' + esc(res.status) + "): sign in with a valid API key first.</div>";
         return;

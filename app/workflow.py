@@ -383,6 +383,24 @@ class FinOpsService:
             for e in util_by_id.values()
         ]
 
+        billing_by_res: dict[str, dict[str, Any]] = {}
+        for rec in result["billing_payload"].get("records", []):
+            rid = rec["resource_id"]
+            b = billing_by_res.setdefault(
+                rid,
+                {
+                    "date": result["billing_payload"]["snapshot_date"],
+                    "resource_id": rid,
+                    "service": rec["service"],
+                    "usage_hours": 0.0,
+                    "unit_rate": float(rec["unit_rate"]),
+                    "cost": 0.0,
+                },
+            )
+            b["usage_hours"] = round(b["usage_hours"] + float(rec["usage_hours"]), 2)
+            b["cost"] = round(b["cost"] + float(rec["cost"]), 2)
+        billing_summary = sorted(billing_by_res.values(), key=lambda x: x["cost"], reverse=True)
+
         report = RunReport(
             run_id=run_id,
             status=RunStatus(result["status"]),
@@ -397,7 +415,7 @@ class FinOpsService:
             total_projected_monthly_savings=total_projected,
             total_realized_monthly_savings=0.0,
             executive_summary=result.get("executive_summary", ""),
-            billing_records_sample=result["billing_payload"].get("records", [])[:12],
+            billing_records_sample=billing_summary,
             inventory_snapshot=result.get("inventory", []),
             utilization_summary=util_summary,
             proposed_action=result.get("proposed_action"),

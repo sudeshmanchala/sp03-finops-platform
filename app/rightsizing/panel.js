@@ -6,6 +6,8 @@
   "use strict";
 
   const choices = {};
+  let lastData = null;
+  let lastSource = "";
 
   function esc(val) {
     return String(val ?? "").replace(/[&<>"']/g, function (ch) {
@@ -185,12 +187,14 @@
     });
   }
 
-  async function openRightsizing() {
-    setActiveNav("rightsizing");
-    const screen = document.getElementById("rs-screen");
+  async function runRightsizing() {
     const body = document.getElementById("rs-body");
-    screen.classList.add("open");
-    body.innerHTML = '<div class="surface" style="padding:28px;text-align:center;color:#667085;">Loading rightsizing analysis…</div>';
+    const runBtn = document.getElementById("rs-run");
+    if (runBtn) {
+      runBtn.disabled = true;
+      runBtn.textContent = "Analyzing…";
+    }
+    body.innerHTML = '<div class="surface" style="padding:28px;text-align:center;color:#667085;">Analyzing EC2 instances…</div>';
 
     const key = getApiKey();
     const src = (typeof selectedSource === "string" && selectedSource) ? selectedSource : "fixture";
@@ -217,9 +221,32 @@
         return;
       }
       const data = await res.json();
+      lastData = data;
+      lastSource = src;
       renderReport(data, body);
     } catch (err) {
       body.innerHTML = '<div class="callout callout-red">Error: ' + esc(err.message) + "</div>";
+    } finally {
+      if (runBtn) {
+        runBtn.disabled = false;
+        runBtn.textContent = "▶ Run Rightsizing Analysis";
+      }
+    }
+  }
+
+  function openRightsizing() {
+    setActiveNav("rightsizing");
+    const screen = document.getElementById("rs-screen");
+    const body = document.getElementById("rs-body");
+    screen.classList.add("open");
+    const src = (typeof selectedSource === "string" && selectedSource) ? selectedSource : "fixture";
+    if (lastData && lastSource === src) {
+      renderReport(lastData, body);
+    } else {
+      body.innerHTML =
+        '<div class="surface empty-panel">' +
+        'Click <strong>▶ Run Rightsizing Analysis</strong> above to evaluate all EC2 instances for <strong>' + esc(src) + "</strong>." +
+        "</div>";
     }
   }
 
@@ -251,11 +278,15 @@
     screen.innerHTML =
       '<div class="rs-bar">' +
       '<div class="brand"><span>EC2 Rightsizing Advisor</span><span class="chip chip-blue">Projected, advice only</span></div>' +
+      '<div style="display:flex;gap:8px;align-items:center;">' +
+      '<button type="button" class="btn btn-primary btn-sm" id="rs-run">▶ Run Rightsizing Analysis</button>' +
       '<button type="button" class="btn btn-secondary btn-sm" id="rs-close">← Back to Pipeline</button>' +
+      "</div>" +
       "</div>" +
       '<div class="rs-wrap" id="rs-body"></div>';
     document.body.appendChild(screen);
 
+    document.getElementById("rs-run").addEventListener("click", runRightsizing);
     document.getElementById("rs-close").addEventListener("click", openPipeline);
   }
 

@@ -39,9 +39,13 @@ class Settings(BaseSettings):
     fixtures_dir: Path = BASE_DIR / "fixtures"
     policies_dir: Path = BASE_DIR / "policies"
 
-    # Thresholds
+    # Thresholds & safety bounds
     cpu_idle_threshold_pct: float = 10.0
     mem_idle_threshold_pct: float = 20.0
+    min_metric_samples: int = 27
+    proposal_ttl_minutes: int = 30
+    change_window_start_utc_hour: int = 0
+    change_window_end_utc_hour: int = 24
     reconciliation_tolerance_pct: float = 1.0
 
 

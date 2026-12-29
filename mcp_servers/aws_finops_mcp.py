@@ -195,28 +195,89 @@ def get_utilization_metrics(
     return records
 
 
-@mcp.tool()
-def get_instance_status(resource_id: str) -> str:
-    """Read-only tool: check current instance state."""
-    if settings.data_source == "aws":
-        ec2 = _readonly_session().client("ec2")
+def _lookup_live_resource(
+    resource_id: str,
+    source: str,
+    aws_access_key_id: Optional[str] = None,
+    aws_secret_access_key: Optional[str] = None,
+    region_name: Optional[str] = None,
+) -> Optional[dict[str, Any]]:
+    """Read authoritative resource state and tags directly from the configured source."""
+    if source == "aws":
+        ec2 = _readonly_session(aws_access_key_id, aws_secret_access_key, region_name).client("ec2")
         resp = ec2.describe_instances(InstanceIds=[resource_id])
-        return resp["Reservations"][0]["Instances"][0]["State"]["Name"]
+        reservations = resp.get("Reservations", [])
+        if not reservations or not reservations[0].get("Instances"):
+            return None
+        inst = reservations[0]["Instances"][0]
+        tags = {t["Key"]: t["Value"] for t in inst.get("Tags", [])}
+        return {
+            "resource_id": inst["InstanceId"],
+            "resource_type": "compute",
+            "state": inst["State"]["Name"],
+            "tags": tags,
+        }
 
+    inv_path = settings.fixtures_dir / "inventory.json"
+    items = json.loads(inv_path.read_text(encoding="utf-8"))
+    target = next((i for i in items if i["resource_id"] == resource_id), None)
+    if not target:
+        return None
     state_path = settings.fixtures_dir / "sandbox_state.json"
-    state_map = json.loads(state_path.read_text(encoding="utf-8"))
-    return state_map.get(resource_id, "unknown")
+    if state_path.exists():
+        state_map = json.loads(state_path.read_text(encoding="utf-8"))
+        if resource_id in state_map:
+            target["state"] = state_map[resource_id]
+    return target
 
 
 @mcp.tool()
-def stop_sandbox_instance(resource_id: str, env_tag: str, owner_tag: Optional[str]) -> dict[str, Any]:
-    """Scoped mutation tool: stops ONLY tagged env=lab instances with a verified owner."""
-    if env_tag.lower() != "lab":
-        raise PermissionError(f"Mutation denied: resource {resource_id} has env={env_tag}, only env=lab is permitted.")
-    if not owner_tag or owner_tag.strip().lower() == "unknown":
+def get_instance_status(
+    resource_id: str,
+    data_source: Optional[str] = None,
+    aws_access_key_id: Optional[str] = None,
+    aws_secret_access_key: Optional[str] = None,
+    region_name: Optional[str] = None,
+) -> str:
+    """Read-only tool: check current instance state from the run's data source."""
+    source = (data_source or settings.data_source).lower()
+    res = _lookup_live_resource(resource_id, source, aws_access_key_id, aws_secret_access_key, region_name)
+    return res["state"] if res else "unknown"
+
+
+@mcp.tool()
+def stop_sandbox_instance(
+    resource_id: str,
+    data_source: Optional[str] = None,
+    aws_access_key_id: Optional[str] = None,
+    aws_secret_access_key: Optional[str] = None,
+    region_name: Optional[str] = None,
+) -> dict[str, Any]:
+    """Scoped mutation tool: NEVER trusts caller tags; re-reads authoritative tags and state first."""
+    source = (data_source or settings.data_source).lower()
+    target = _lookup_live_resource(resource_id, source, aws_access_key_id, aws_secret_access_key, region_name)
+    if not target:
+        raise ValueError(f"Unknown sandbox instance: {resource_id}")
+
+    if target.get("resource_type") != "compute":
+        raise PermissionError(f"Mutation denied: {resource_id} is not a compute instance.")
+
+    tags = target.get("tags") or {}
+    env_tag = str(tags.get("env", "")).strip().lower()
+    owner_tag = str(tags.get("owner", "")).strip()
+    protected = str(tags.get("protected", "")).strip().lower() == "true"
+
+    if protected or env_tag != "lab":
+        raise PermissionError(
+            f"Mutation denied: resource {resource_id} has env={env_tag or 'missing'}, protected={protected}. Only env=lab is permitted."
+        )
+    if not owner_tag or owner_tag.lower() == "unknown":
         raise PermissionError(f"Mutation denied: resource {resource_id} has no verified owner.")
 
-    if settings.data_source == "aws":
+    if target.get("state") != "running":
+        raise ValueError(f"Mutation skipped: resource {resource_id} is currently '{target.get('state')}', not 'running'.")
+
+    if source == "aws":
         ec2 = _mutation_session().client("ec2")
         resp = ec2.stop_instances(InstanceIds=[resource_id])
         current = resp["StoppingInstances"][0]["CurrentState"]["Name"]

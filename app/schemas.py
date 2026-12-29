@@ -55,11 +55,11 @@ class NormalizedFinding(BaseModel):
 
 
 class ApprovalRequest(BaseModel):
-    approver: str
     action: Literal["stop_instance"]
     target_resource_id: str
     idempotency_key: str
-    ttl_minutes: int = 30
+    # Deprecated/ignored for authorization: server always derives approver from authenticated identity.
+    approver: Optional[str] = None
 
 
 class ApprovalRecord(BaseModel):

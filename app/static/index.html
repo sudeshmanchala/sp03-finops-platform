@@ -693,6 +693,9 @@
 
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const fmtMoney = (n, cur = "USD") => `$${Number(n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${cur}`;
+    const escapeHtml = (val) => String(val ?? "").replace(/[&<>"']/g, (ch) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[ch]));
 
     function fillRole(key, role) {
       document.getElementById("apiKeyInput").value = key;
@@ -894,11 +897,9 @@
         method: "POST",
         headers: { "Content-Type": "application/json", "X-API-Key": sessionKey },
         body: JSON.stringify({
-          approver: sessionRole,
           action: "stop_instance",
           target_resource_id: currentRun.proposed_action.target_resource_id,
-          idempotency_key: lastIdempotencyKey,
-          ttl_minutes: 30
+          idempotency_key: lastIdempotencyKey
         })
       });
       if (!res.ok) {
@@ -963,13 +964,13 @@
         title.textContent = "02 · Inventory Agent — Resources & Tags";
         const items = currentRun.inventory_snapshot || [];
         const rows = items.map((i) => {
-          const tags = Object.entries(i.tags || {}).map(([k, v]) => `<span class="tag-chip">${k}=${v}</span>`).join("") || `<span class="chip chip-amber">no tags</span>`;
+          const tags = Object.entries(i.tags || {}).map(([k, v]) => `<span class="tag-chip">${escapeHtml(k)}=${escapeHtml(v)}</span>`).join("") || `<span class="chip chip-amber">no tags</span>`;
           return `<tr>
-            <td class="mono"><strong>${i.resource_id}</strong></td>
-            <td>${i.resource_type}</td>
-            <td><span class="chip">${i.state}</span></td>
+            <td class="mono"><strong>${escapeHtml(i.resource_id)}</strong></td>
+            <td>${escapeHtml(i.resource_type)}</td>
+            <td><span class="chip">${escapeHtml(i.state)}</span></td>
             <td>${tags}</td>
-            <td class="mono muted">${i.provenance}</td>
+            <td class="mono muted">${escapeHtml(i.provenance)}</td>
           </tr>`;
         }).join("");
         const unmatched = currentRun.unmatched_resources || [];
@@ -1012,11 +1013,11 @@
       } else if (node === "policy") {
         title.textContent = "05 · Policy Gate — Deterministic Rules & pgvector Citations";
         const rows = (currentRun.findings || []).map((f) => {
-          const cites = (f.citations || []).map((c) => `<span class="tag-chip">${c.doc_id} v${c.version}</span>`).join("") || `<span class="muted">none</span>`;
+          const cites = (f.citations || []).map((c) => `<span class="tag-chip">${escapeHtml(c.doc_id)} v${escapeHtml(c.version)}</span>`).join("") || `<span class="muted">none</span>`;
           return `<tr>
-            <td class="mono"><strong>${f.resource_id}</strong></td>
+            <td class="mono"><strong>${escapeHtml(f.resource_id)}</strong></td>
             <td>${decisionChip(f.policy_decision)}</td>
-            <td>${f.policy_reason}</td>
+            <td>${escapeHtml(f.policy_reason)}</td>
             <td>${cites}</td>
           </tr>`;
         }).join("");
@@ -1043,7 +1044,7 @@
                 : ""}
             </div>`;
         }
-        const auditText = currentAudit.map((e) => `[${e.timestamp_utc}] ${e.event_type}  actor=${e.actor}  decision=${e.decision}${e.target ? "  target=" + e.target : ""}`).join("\n");
+        const auditText = escapeHtml(currentAudit.map((e) => `[${e.timestamp_utc}] ${e.event_type}  actor=${e.actor}  decision=${e.decision}${e.target ? "  target=" + e.target : ""}`).join("\n"));
         body.innerHTML = `${actionHtml}<div class="kpi-label" style="margin:6px 0 8px;">Immutable UTC Audit Trail</div><pre class="audit-log">${auditText || "No audit events recorded."}</pre>`;
       }
     }

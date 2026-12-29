@@ -2,8 +2,20 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
+
+from app.config import settings
 from app.rag import PolicyRetriever
 from app.schemas import NormalizedFinding, PolicyDecision
+
+
+def _in_change_window() -> bool:
+    hour = datetime.now(timezone.utc).hour
+    start = settings.change_window_start_utc_hour
+    end = settings.change_window_end_utc_hour
+    if start <= end:
+        return start <= hour < end
+    return hour >= start or hour < end
 
 
 def evaluate_policy_deterministic(
@@ -40,6 +52,12 @@ def evaluate_policy_deterministic(
         return finding
 
     if finding.finding_status == "idle_compute" and finding.env and finding.env.lower() == "lab":
+        if not _in_change_window():
+            finding.policy_decision = PolicyDecision.ADVISORY_ONLY
+            finding.policy_reason = "Outside approved UTC change window; deferred to next window."
+            finding.citations = retriever.retrieve("change window approval POL-CHG-01")
+            finding.recommended_action = None
+            return finding
         citations = retriever.retrieve("lab compute owner approval reversible stop")
         if not citations:
             finding.policy_decision = PolicyDecision.ABSTAIN

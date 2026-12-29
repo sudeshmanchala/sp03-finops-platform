@@ -197,8 +197,9 @@ def optimization_node(state: WorkflowState) -> WorkflowState:
         cpu_vals = [s["cpu_avg_pct"] for s in samples if s.get("cpu_avg_pct") is not None]
         mem_vals = [s["mem_avg_pct"] for s in samples if s.get("mem_avg_pct") is not None]
 
-        if not cpu_vals or not mem_vals:
+        if len(cpu_vals) < settings.min_metric_samples or len(mem_vals) < settings.min_metric_samples:
             cpu_avg = round(sum(cpu_vals) / len(cpu_vals), 2) if cpu_vals else None
+            mem_avg = round(sum(mem_vals) / len(mem_vals), 2) if mem_vals else None
             findings.append(
                 NormalizedFinding(
                     resource_id=rid,
@@ -209,11 +210,15 @@ def optimization_node(state: WorkflowState) -> WorkflowState:
                     env=env,
                     protected=protected,
                     cpu_avg_pct=cpu_avg,
-                    mem_avg_pct=None,
+                    mem_avg_pct=mem_avg,
                     monthly_cost=monthly_cost,
                     projected_monthly_savings=0.0,
                     currency=currency,
-                    assumptions="Missing memory or utilization history; cannot compute safe sizing savings.",
+                    assumptions=(
+                        f"Insufficient metric coverage (CPU: {len(cpu_vals)}/{settings.min_metric_samples} days, "
+                        f"Memory: {len(mem_vals)}/{settings.min_metric_samples} days required); "
+                        "cannot compute safe sizing savings."
+                    ),
                     finding_status="insufficient_evidence",
                 )
             )
@@ -305,6 +310,8 @@ def policy_node(state: WorkflowState) -> WorkflowState:
     for raw in state.get("findings", []):
         finding = evaluate_policy_deterministic(NormalizedFinding.model_validate(raw), retriever)
         if finding.policy_decision == PolicyDecision.ALLOW_WITH_APPROVAL and proposed_action is None:
+            proposed_at = datetime.now(timezone.utc)
+            expires_at = proposed_at + timedelta(minutes=settings.proposal_ttl_minutes)
             proposed_action = {
                 "action": "stop_instance",
                 "target_resource_id": finding.resource_id,
@@ -313,6 +320,8 @@ def policy_node(state: WorkflowState) -> WorkflowState:
                 "scope_diff": f"Stop idle lab EC2 {finding.resource_id} (running -> stopped)",
                 "projected_monthly_savings": finding.projected_monthly_savings,
                 "currency": finding.currency,
+                "proposed_at_utc": proposed_at.isoformat(),
+                "expires_at_utc": expires_at.isoformat(),
             }
         evaluated.append(finding.model_dump())
 
@@ -462,25 +471,50 @@ class FinOpsService:
                 )
         return report
 
-    def approve_and_execute(self, run_id: str, req: ApprovalRequest) -> RunReport:
+    def approve_and_execute(self, run_id: str, req: ApprovalRequest, authenticated_approver: str) -> RunReport:
         report = self.store.get_run(run_id)
         if not report:
             raise KeyError(f"Run {run_id} not found")
 
+        # Idempotency check bound strictly to (run_id, action, target_resource_id)
         existing_approval = self.store.get_approval(req.idempotency_key)
-        if existing_approval and existing_approval.executed:
-            self.store.log_audit(
-                AuditEvent(
-                    timestamp_utc=utc_now_iso(),
-                    run_id=run_id,
-                    actor=req.approver,
-                    event_type="duplicate_approval_blocked",
-                    target=req.target_resource_id,
-                    decision="idempotent_noop",
-                    details={"idempotency_key": req.idempotency_key},
+        if existing_approval:
+            if (
+                existing_approval.run_id != run_id
+                or existing_approval.action != req.action
+                or existing_approval.target_resource_id != req.target_resource_id
+            ):
+                self.store.log_audit(
+                    AuditEvent(
+                        timestamp_utc=utc_now_iso(),
+                        run_id=run_id,
+                        actor=authenticated_approver,
+                        event_type="idempotency_mismatch_blocked",
+                        target=req.target_resource_id,
+                        decision="deny",
+                        details={
+                            "idempotency_key": req.idempotency_key,
+                            "existing_run_id": existing_approval.run_id,
+                            "existing_target": existing_approval.target_resource_id,
+                        },
+                    )
                 )
-            )
-            return report
+                raise PermissionError(
+                    f"Idempotency key '{req.idempotency_key}' is already bound to a different run/action/target."
+                )
+            if existing_approval.executed:
+                self.store.log_audit(
+                    AuditEvent(
+                        timestamp_utc=utc_now_iso(),
+                        run_id=run_id,
+                        actor=authenticated_approver,
+                        event_type="duplicate_approval_blocked",
+                        target=req.target_resource_id,
+                        decision="idempotent_noop",
+                        details={"idempotency_key": req.idempotency_key},
+                    )
+                )
+                return report
 
         if report.status != RunStatus.AWAITING_APPROVAL or not report.proposed_action:
             raise ValueError(f"Run {run_id} is in state {report.status.value} and has no pending action.")
@@ -489,47 +523,101 @@ class FinOpsService:
         if req.target_resource_id != proposed_target:
             raise PermissionError(f"Target mismatch: approved {req.target_resource_id}, proposed {proposed_target}")
 
+        # Validate server-assigned proposal expiry (never trust caller TTL)
+        expires_at_str = report.proposed_action.get("expires_at_utc")
+        if not expires_at_str:
+            raise PermissionError("Proposal is missing server-assigned expiry timestamp.")
+        expires_dt = datetime.fromisoformat(expires_at_str)
+        now_dt = datetime.now(timezone.utc)
+        if now_dt > expires_dt:
+            report.status = RunStatus.ESCALATED
+            report.updated_at_utc = utc_now_iso()
+            self.store.save_run(report)
+            self.store.log_audit(
+                AuditEvent(
+                    timestamp_utc=utc_now_iso(),
+                    run_id=run_id,
+                    actor=authenticated_approver,
+                    event_type="expired_proposal_blocked",
+                    target=req.target_resource_id,
+                    decision="escalated",
+                    details={"expires_at_utc": expires_at_str},
+                )
+            )
+            raise PermissionError("Proposal expired before execution; escalate and start a new run.")
+
         target_finding = next((f for f in report.findings if f.resource_id == req.target_resource_id), None)
         if not target_finding or target_finding.policy_decision != PolicyDecision.ALLOW_WITH_APPROVAL:
             raise PermissionError(f"Resource {req.target_resource_id} is not eligible for execution.")
 
-        now_dt = datetime.now(timezone.utc)
-        expires_dt = now_dt + timedelta(minutes=req.ttl_minutes)
+        # Atomic single-winner lock: prevents concurrent double-execution with different keys
+        if not self.store.claim_run_for_execution(run_id):
+            self.store.log_audit(
+                AuditEvent(
+                    timestamp_utc=utc_now_iso(),
+                    run_id=run_id,
+                    actor=authenticated_approver,
+                    event_type="concurrent_execution_blocked",
+                    target=req.target_resource_id,
+                    decision="deny",
+                    details={"idempotency_key": req.idempotency_key},
+                )
+            )
+            raise ValueError(f"Run {run_id} is already executing or has already been processed.")
+
         record = ApprovalRecord(
             run_id=run_id,
-            approver=req.approver,
+            approver=authenticated_approver,
             action=req.action,
             target_resource_id=req.target_resource_id,
             scope_diff=report.proposed_action["scope_diff"],
             idempotency_key=req.idempotency_key,
             approved_at_utc=now_dt.isoformat(),
-            expires_at_utc=expires_dt.isoformat(),
+            expires_at_utc=expires_at_str,
             executed=False,
         )
         self.store.save_approval(record)
 
-        if datetime.fromisoformat(record.expires_at_utc) < datetime.now(timezone.utc):
+        t0 = time.perf_counter()
+        run_source = report.data_source or settings.data_source
+        try:
+            before_state = get_instance_status(req.target_resource_id, data_source=run_source)
+            # stop_sandbox_instance re-reads authoritative tags & state from source just before stopping
+            exec_res = stop_sandbox_instance(resource_id=req.target_resource_id, data_source=run_source)
+            after_state = get_instance_status(req.target_resource_id, data_source=run_source)
+        except Exception as exc:
             report.status = RunStatus.ESCALATED
             report.updated_at_utc = utc_now_iso()
+            report.metrics.append(
+                ToolMetric(
+                    step="verification_agent",
+                    latency_ms=round((time.perf_counter() - t0) * 1000, 2),
+                    success=False,
+                    error=str(exc),
+                )
+            )
             self.store.save_run(report)
-            raise PermissionError("Approval expired before execution.")
+            self.store.log_audit(
+                AuditEvent(
+                    timestamp_utc=utc_now_iso(),
+                    run_id=run_id,
+                    actor=authenticated_approver,
+                    event_type="execution_blocked_or_failed",
+                    target=req.target_resource_id,
+                    decision="escalated",
+                    details={"error": str(exc)},
+                )
+            )
+            raise
 
-        t0 = time.perf_counter()
-        before_state = get_instance_status(req.target_resource_id)
-        exec_res = stop_sandbox_instance(
-            resource_id=req.target_resource_id,
-            env_tag=target_finding.env or "",
-            owner_tag=target_finding.owner,
-        )
-        after_state = get_instance_status(req.target_resource_id)
         self.store.mark_approval_executed(req.idempotency_key)
 
         verified = after_state == "stopped"
-        realized = target_finding.projected_monthly_savings if verified else 0.0
-        target_finding.realized_monthly_savings = realized
+        # Do not claim billed realized savings purely from stopping an instance; attached disks still cost money.
+        target_finding.realized_monthly_savings = 0.0
         target_finding.state = after_state
 
-        report.total_realized_monthly_savings = realized
+        report.total_realized_monthly_savings = 0.0
         report.status = RunStatus.COMPLETED if verified else RunStatus.ESCALATED
         report.verification_result = {
             "target_resource_id": req.target_resource_id,
@@ -537,7 +625,9 @@ class FinOpsService:
             "after_state": after_state,
             "verified": verified,
             "projected_monthly_savings": target_finding.projected_monthly_savings,
-            "realized_monthly_savings": realized,
+            "realized_monthly_savings": 0.0,
+            "billing_confirmed": False,
+            "note": "Instance verified stopped; savings remain projected until confirmed by billing (attached EBS disks continue incurring cost).",
             "exec_response": exec_res,
         }
         report.metrics.append(
@@ -554,7 +644,7 @@ class FinOpsService:
             AuditEvent(
                 timestamp_utc=utc_now_iso(),
                 run_id=run_id,
-                actor=req.approver,
+                actor=authenticated_approver,
                 event_type="approved_action_verified",
                 target=req.target_resource_id,
                 decision="executed_and_verified" if verified else "verification_failed",

@@ -89,6 +89,20 @@ class StateStore:
                 return None
             return RunReport.model_validate_json(row["report_json"])
 
+    def claim_run_for_execution(self, run_id: str) -> bool:
+        """Atomically transition a run from awaiting_approval -> executing. Only one caller wins."""
+        with self._connect() as conn:
+            cur = conn.execute(
+                """
+                UPDATE runs
+                SET status = 'executing', updated_at_utc = ?
+                WHERE run_id = ? AND status = 'awaiting_approval'
+                """,
+                (utc_now_iso(), run_id),
+            )
+            conn.commit()
+            return cur.rowcount == 1
+
     def save_approval(self, approval: ApprovalRecord) -> bool:
         """Persist approval if idempotency_key has not been seen. Returns True if newly inserted."""
         with self._connect() as conn:
@@ -240,6 +254,22 @@ class PostgresStateStore:
                 if not row:
                     return None
                 return RunReport.model_validate_json(row[0])
+
+    def claim_run_for_execution(self, run_id: str) -> bool:
+        """Atomically transition a run from awaiting_approval -> executing in PostgreSQL."""
+        with self._connect() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    UPDATE runs
+                    SET status = 'executing', updated_at_utc = %s
+                    WHERE run_id = %s AND status = 'awaiting_approval'
+                    """,
+                    (utc_now_iso(), run_id),
+                )
+                claimed = cur.rowcount == 1
+            conn.commit()
+            return claimed
 
     def save_approval(self, approval: ApprovalRecord) -> bool:
         with self._connect() as conn:

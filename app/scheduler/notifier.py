@@ -11,27 +11,23 @@ from app.config import settings
 
 
 def compose_schedule_email(planned: list[dict[str, Any]], recipient: str, requested_by: str) -> tuple[str, str]:
-    total_saving = round(sum(float(r.get("projected_monthly_saving", 0.0)) for r in planned), 2)
-    subject = f"[SP-03 FinOps] {len(planned)} EC2 Instance(s) Scheduled for Off-Hours Stop (Est. ${total_saving:.2f}/mo)"
+    ids = ", ".join(r["instance_id"] for r in planned)
+    subject = f"Scheduled Reminder: Turn off {ids}"
     lines = [
-        f"Hello Manager,",
+        "Hello,",
         "",
-        f"{requested_by} has scheduled the following {len(planned)} lab EC2 instance(s) for off-hours stop:",
+        "This is a scheduled reminder that the following EC2 instance(s) are due to be turned off now:",
         "",
     ]
     for r in planned:
-        lines.append(
-            f"- {r['instance_id']} ({r.get('instance_type', 'unknown')}, env={r.get('env') or 'missing'}, owner={r.get('owner') or 'missing'})"
-            f" | Active: {r.get('active_window', '—')} | Stop Window: {r.get('off_window', '—')}"
-            f" | Projected Saving: ${float(r.get('projected_monthly_saving', 0.0)):.2f}/mo"
-        )
+        lines.append(f"- {r['instance_id']} ({r.get('instance_type', 'unknown')})")
     lines.extend(
         [
             "",
-            f"Total projected monthly saving (advice only until billing confirms): ${total_saving:.2f}/mo",
-            f"Generated at (UTC): {datetime.now(timezone.utc).isoformat()}",
+            "Please stop the instance(s) if they are no longer in use.",
             "",
-            "Please review and stop/schedule these instances during the indicated off-hours windows.",
+            "Regards,",
+            "SP-03 FinOps Platform",
         ]
     )
     return subject, "\n".join(lines)

@@ -108,7 +108,7 @@ def test_scheduler_decisions_persistence_and_notify_dry_run(tmp_path, monkeypatc
     assert mdata["mode"] == "dry_run"
     assert mdata["sent"] is False
     assert "i-lab-oversized-01" in mdata["body"]
-    assert "$48.00/mo" in mdata["body"]
+    assert "turned off now" in mdata["body"]
 
     # Delete saved decision
     assert client.delete("/scheduler/decisions/i-lab-oversized-01", headers=hdr).status_code == 200

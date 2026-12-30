@@ -113,3 +113,47 @@ def test_scheduler_decisions_persistence_and_notify_dry_run(tmp_path, monkeypatc
     # Delete saved decision
     assert client.delete("/scheduler/decisions/i-lab-oversized-01", headers=hdr).status_code == 200
     assert client.get("/scheduler/decisions", headers=hdr).json()["planned_count"] == 0
+
+
+def test_trigger_worker_fires_once_per_day(tmp_path, monkeypatch):
+    from datetime import datetime, timezone
+    from app.scheduler.reminder import check_and_fire_triggers
+    from app.scheduler.router import _to_utc_hhmm
+    from app.scheduler.store import ScheduleDecisionStore
+
+    monkeypatch.setattr(settings, "storage_backend", "sqlite")
+    monkeypatch.setattr(settings, "sqlite_path", str(tmp_path / "trig.db"))
+    monkeypatch.setattr(settings, "smtp_host", "")
+
+    assert _to_utc_hhmm("12:30", "IST") == "07:00"
+    assert _to_utc_hhmm("13:00", "IST") == "07:30"
+    assert _to_utc_hhmm("13:30", "IST") == "08:00"
+
+    store = ScheduleDecisionStore(backend="sqlite", db_path=str(tmp_path / "trig.db"))
+    store.upsert(
+        {
+            "owner_id": "manager@example.com",
+            "instance_id": "i-lab-oversized-01",
+            "decision": "plan",
+            "instance_type": "t3.large",
+            "env": "lab",
+            "owner": "team-alpha",
+            "active_window": "09:00–17:00 UTC",
+            "off_window": "17:00–09:00 UTC",
+            "projected_monthly_saving": 48.0,
+            "decided_by": "manager@example.com",
+        }
+    )
+    assert store.set_trigger("manager@example.com", "i-lab-oversized-01", True, "07:00") is True
+
+    # Before 07:00 UTC: nothing fires
+    assert check_and_fire_triggers(store, now_utc=datetime(2026, 12, 30, 6, 59, tzinfo=timezone.utc)) == []
+
+    # At 07:00 UTC (12:30 IST): fires once to manager@example.com
+    fired = check_and_fire_triggers(store, now_utc=datetime(2026, 12, 30, 7, 0, tzinfo=timezone.utc))
+    assert len(fired) == 1
+    assert fired[0]["recipient"] == "manager@example.com"
+    assert fired[0]["instance_id"] == "i-lab-oversized-01"
+
+    # Same minute again: does NOT send duplicate email
+    assert check_and_fire_triggers(store, now_utc=datetime(2026, 12, 30, 7, 0, tzinfo=timezone.utc)) == []

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from datetime import date, timedelta
 from pathlib import Path
 from typing import Callable, Literal, Optional
@@ -13,6 +14,7 @@ from pydantic import BaseModel
 from app.config import settings
 from app.scheduler.engine import analyze_schedules, load_fixture_profiles
 from app.scheduler.notifier import send_manager_notification
+from app.scheduler.reminder import TRIGGER_LOGS
 from app.scheduler.store import ScheduleDecisionStore
 from app.schemas import RunRequest
 from mcp_servers.readonly_mcp import _readonly_session, get_inventory_resources
@@ -33,6 +35,26 @@ class ScheduleDecisionRequest(BaseModel):
 
 class NotifyManagerRequest(BaseModel):
     recipient: Optional[str] = None
+
+
+class SetTriggerRequest(BaseModel):
+    enabled: bool = True
+    trigger_time: str  # HH:MM (converted to UTC if tz == "IST")
+    tz: Literal["IST", "UTC"] = "IST"
+
+
+_TIME_RE = re.compile(r"^([01]\d|2[0-3]):([0-5]\d)$")
+
+
+def _to_utc_hhmm(time_str: str, tz: str) -> str:
+    m = _TIME_RE.match(time_str.strip())
+    if not m:
+        raise ValueError("Use 24-hour HH:MM format (e.g., 12:30 or 13:00).")
+    hh, mm = int(m.group(1)), int(m.group(2))
+    if tz == "IST":
+        total = (hh * 60 + mm - 330) % (24 * 60)
+        return f"{total // 60:02d}:{total % 60:02d}"
+    return f"{hh:02d}:{mm:02d}"
 
 
 def _fetch_live_hourly_profile(
@@ -139,6 +161,32 @@ def build_router(require_manager: Callable) -> APIRouter:
         if not removed:
             raise HTTPException(status_code=404, detail=f"No saved decision for {instance_id}")
         return {"deleted": True, "instance_id": instance_id}
+
+    @router.post("/scheduler/decisions/{instance_id}/trigger")
+    def set_decision_trigger(
+        instance_id: str,
+        req: SetTriggerRequest,
+        actor: str = Depends(require_manager),
+    ) -> dict:
+        try:
+            utc_hhmm = _to_utc_hhmm(req.trigger_time, req.tz) if req.enabled else None
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        ok = store.set_trigger(owner_id=actor, instance_id=instance_id, enabled=req.enabled, trigger_time_utc=utc_hhmm)
+        if not ok:
+            raise HTTPException(status_code=404, detail=f"No saved decision for {instance_id}")
+        return {
+            "instance_id": instance_id,
+            "trigger_enabled": req.enabled,
+            "trigger_time_input": req.trigger_time,
+            "tz": req.tz,
+            "trigger_time_utc": utc_hhmm,
+        }
+
+    @router.get("/scheduler/trigger-logs")
+    def get_trigger_logs(actor: str = Depends(require_manager)) -> dict:
+        logs = [entry for entry in TRIGGER_LOGS if entry.get("owner_id") == actor]
+        return {"count": len(logs), "logs": list(reversed(logs[-50:]))}
 
     @router.post("/scheduler/notify-manager")
     def notify_manager(

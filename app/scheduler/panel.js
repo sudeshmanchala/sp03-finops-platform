@@ -7,8 +7,33 @@
 
   let choices = {};
   let savedList = [];
+  let triggerLogs = [];
   let lastData = null;
   let lastSource = "";
+
+  async function refreshTriggerLogs() {
+    try {
+      const res = await fetch("/scheduler/trigger-logs", { headers: authHdrs() });
+      if (!res.ok) return;
+      const data = await res.json();
+      triggerLogs = data.logs || [];
+    } catch (_) {}
+  }
+
+  async function toggleTrigger(instanceId, enabled, timeVal, tzVal) {
+    const res = await fetch("/scheduler/decisions/" + encodeURIComponent(instanceId) + "/trigger", {
+      method: "POST",
+      headers: authHdrs({ "Content-Type": "application/json" }),
+      body: JSON.stringify({ enabled: enabled, trigger_time: timeVal, tz: tzVal })
+    });
+    if (!res.ok) {
+      alert("Trigger error: " + (await res.text()));
+      return;
+    }
+    await refreshDecisions();
+    await refreshTriggerLogs();
+    renderScheduledView();
+  }
 
   function esc(val) {
     return String(val ?? "").replace(/[&<>"']/g, function (ch) {
@@ -150,16 +175,27 @@
     const planned = savedList.filter(function (d) { return d.decision === "plan"; });
     const kept = savedList.filter(function (d) { return d.decision === "keep"; });
     const totalSaving = planned.reduce(function (s, r) { return s + Number(r.projected_monthly_saving || 0); }, 0);
+    const activeTriggers = planned.filter(function (r) { return r.trigger_enabled; }).length;
+    const defaultTimes = ["12:30", "13:00", "13:30"];
 
-    const buildRows = function (items) {
-      if (!items.length) return '<tr><td colspan="6" class="muted" style="text-align:center;padding:18px;">None saved yet.</td></tr>';
-      return items.map(function (r) {
+    const buildRows = function (items, withTrigger) {
+      if (!items.length) return '<tr><td colspan="7" class="muted" style="text-align:center;padding:18px;">None saved yet.</td></tr>';
+      return items.map(function (r, idx) {
+        const defTime = defaultTimes[idx] || "17:00";
+        const utcLabel = r.trigger_time_utc ? "UTC " + esc(r.trigger_time_utc) : "Off";
+        const triggerCell = withTrigger
+          ? '<div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;">' +
+            '<input type="text" class="sc-trig-time" data-id="' + esc(r.instance_id) + '" value="' + esc(defTime) + '" style="width:68px;height:28px;font-size:0.76rem;padding:0 6px;" title="24h HH:MM" />' +
+            '<button type="button" class="sc-choice-btn ' + (r.trigger_enabled ? "picked-yes" : "") + ' sc-trig-btn" data-id="' + esc(r.instance_id) + '" data-enabled="' + (r.trigger_enabled ? "1" : "0") + '">' +
+            (r.trigger_enabled ? "ON (" + utcLabel + ")" : "Enable Trigger") + "</button></div>"
+          : '<span class="muted" style="font-size:0.75rem;">—</span>';
         return (
           "<tr>" +
           '<td class="mono"><strong>' + esc(r.instance_id) + "</strong><br><span class='muted' style='font-size:0.74rem;'>" + esc(r.instance_type) + " · env=" + esc(r.env || "missing") + "</span></td>" +
           '<td class="mono" style="font-size:0.78rem;">' + esc(r.active_window) + "</td>" +
           '<td class="mono" style="font-size:0.78rem;"><strong>' + esc(r.off_window) + "</strong></td>" +
           '<td class="num"><strong>' + esc(money(r.projected_monthly_saving)) + "</strong></td>" +
+          "<td>" + triggerCell + "</td>" +
           '<td style="font-size:0.76rem;">' + esc(r.decided_by) + "<br><span class='muted mono'>" + esc(r.decided_at_utc) + "</span></td>" +
           '<td><button type="button" class="btn btn-secondary btn-sm sc-del-btn" data-id="' + esc(r.instance_id) + '">Remove</button></td>' +
           "</tr>"
@@ -167,34 +203,46 @@
       }).join("");
     };
 
+    const trigLogText = triggerLogs.length
+      ? triggerLogs.map(function (l) {
+          return "[" + l.timestamp_utc + "] " + l.instance_id + " -> " + l.recipient + " (" + l.mode + ", sent=" + l.sent + ") " + l.subject;
+        }).join("\n")
+      : "No automatic triggers have fired yet in this server session.";
+
     body.innerHTML =
       '<div class="surface kpi-strip">' +
       '<div class="kpi-cell"><div class="kpi-label">Scheduled (Plan Schedule)</div><div class="kpi-value num" style="color:#067647;">' + esc(planned.length) + "</div></div>" +
-      '<div class="kpi-cell"><div class="kpi-label">Kept 24/7</div><div class="kpi-value num" style="color:#475467;">' + esc(kept.length) + "</div></div>" +
+      '<div class="kpi-cell"><div class="kpi-label">Active Triggers</div><div class="kpi-value num" style="color:#175cd3;">' + esc(activeTriggers) + "</div></div>" +
       '<div class="kpi-cell"><div class="kpi-label">Total planned saving</div><div class="kpi-value num" style="color:#175cd3;">' + esc(money(totalSaving)) + "/mo</div></div>" +
-      '<div class="kpi-cell"><div class="kpi-label">Persistence</div><div class="kpi-value" style="font-size:1.05rem;margin-top:10px;">PostgreSQL / DB</div></div>' +
+      '<div class="kpi-cell"><div class="kpi-label">Alert Recipient</div><div class="kpi-value" style="font-size:0.9rem;margin-top:11px;">Your account email</div></div>' +
       "</div>" +
-      '<div class="surface" style="padding:16px 20px;margin-bottom:16px;">' +
-      '<div style="font-weight:600;margin-bottom:4px;">Notify Manager (Email)</div>' +
-      '<div class="muted" style="font-size:0.82rem;">Sends the list of scheduled EC2 instances and stop windows. Runs in safe dry-run preview if SMTP is not set in <code>.env</code>.</div>' +
-      '<div class="sc-notify-box">' +
-      '<input id="sc-manager-email" type="text" placeholder="manager@company.com (optional if set in .env)" />' +
-      '<button type="button" class="btn btn-primary btn-sm" id="sc-send-mail">Send Email to Manager</button>' +
+      '<div class="surface" style="padding:14px 20px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">' +
+      '<div style="font-size:0.83rem;color:#475467;">Enable a daily <strong>IST trigger</strong> (e.g., <code>12:30</code>, <code>13:00</code>, <code>13:30</code>) on any row below. Emails send automatically once per day to your signed-in account email.</div>' +
+      '<button type="button" class="btn btn-primary btn-sm" id="sc-send-mail">Send Test Email Now</button>' +
       "</div>" +
-      '<div id="sc-notify-result" style="margin-top:10px;"></div>' +
-      "</div>" +
+      '<div id="sc-notify-result" style="margin-bottom:12px;"></div>' +
       '<div class="surface" style="overflow-x:auto;margin-bottom:16px;"><div class="inspector-head"><h2>Scheduled for Off-Hours Stop (' + esc(planned.length) + ")</h2></div>" +
-      "<table><thead><tr><th>Instance</th><th>Active Window</th><th>Stop Window</th><th>Projected Saving</th><th>Saved By</th><th></th></tr></thead><tbody>" +
-      buildRows(planned) + "</tbody></table></div>" +
-      '<div class="surface" style="overflow-x:auto;"><div class="inspector-head"><h2>Kept 24/7 (' + esc(kept.length) + ")</h2></div>" +
-      "<table><thead><tr><th>Instance</th><th>Active Window</th><th>Stop Window</th><th>Projected Saving</th><th>Saved By</th><th></th></tr></thead><tbody>" +
-      buildRows(kept) + "</tbody></table></div>";
+      "<table><thead><tr><th>Instance</th><th>Active Window</th><th>Stop Window</th><th>Projected Saving</th><th>Auto Reminder (IST)</th><th>Saved By</th><th></th></tr></thead><tbody>" +
+      buildRows(planned, true) + "</tbody></table></div>" +
+      '<div class="surface" style="overflow-x:auto;margin-bottom:16px;"><div class="inspector-head"><h2>Kept 24/7 (' + esc(kept.length) + ")</h2></div>" +
+      "<table><thead><tr><th>Instance</th><th>Active Window</th><th>Stop Window</th><th>Projected Saving</th><th>Reminder</th><th>Saved By</th><th></th></tr></thead><tbody>" +
+      buildRows(kept, false) + "</tbody></table></div>" +
+      '<div class="surface" style="padding:14px 20px;"><div class="kpi-label" style="margin-bottom:8px;">Automatic Trigger Log</div><pre class="audit-log">' + esc(trigLogText) + "</pre></div>";
 
     const sendBtn = document.getElementById("sc-send-mail");
     if (sendBtn) sendBtn.addEventListener("click", notifyManager);
     body.querySelectorAll(".sc-del-btn").forEach(function (btn) {
       btn.addEventListener("click", function () {
         removeDecision(btn.getAttribute("data-id"));
+      });
+    });
+    body.querySelectorAll(".sc-trig-btn").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        const iid = btn.getAttribute("data-id");
+        const isCurrentlyOn = btn.getAttribute("data-enabled") === "1";
+        const timeInput = body.querySelector('.sc-trig-time[data-id="' + iid + '"]');
+        const timeVal = timeInput ? timeInput.value.trim() : "12:30";
+        toggleTrigger(iid, !isCurrentlyOn, timeVal, "IST");
       });
     });
   }
@@ -313,6 +361,7 @@
 
   async function openScheduledList() {
     await refreshDecisions();
+    await refreshTriggerLogs();
     renderScheduledView();
   }
 

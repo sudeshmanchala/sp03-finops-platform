@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import Body, Depends, FastAPI, Header, HTTPException, status
@@ -11,15 +13,28 @@ from app.auth.router import build_auth_router
 from app.auth.store import AuthStore
 from app.config import settings
 from app.rightsizing.router import build_router
+from app.scheduler.reminder import reminder_loop
 from app.scheduler.router import build_router as build_scheduler_router
+from app.scheduler.store import ScheduleDecisionStore
 from app.schemas import ApprovalRequest, AuditEvent, RunReport, RunRequest
 from app.storage import create_state_store
 from app.workflow import FinOpsService
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    task = asyncio.create_task(reminder_loop(ScheduleDecisionStore()))
+    try:
+        yield
+    finally:
+        task.cancel()
+
 
 app = FastAPI(
     title="SP-03 Multi-Agent Cloud Cost Optimization Platform",
     version="1.0.0",
     description="Safe, auditable FinOps advisor with deterministic policy gates and scoped AWS lab execution.",
+    lifespan=lifespan,
 )
 
 _store = create_state_store()

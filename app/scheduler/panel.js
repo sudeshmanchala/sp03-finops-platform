@@ -8,8 +8,21 @@
   let choices = {};
   let savedList = [];
   let triggerLogs = [];
+  let recipientEmail = "";
+  let emailSandbox = false;
+  let resendKeyConfigured = false;
+  let resendKeyMasked = "";
+  let showKeyForm = false;
+  let emailConfigNotice = "";
   let lastData = null;
   let lastSource = "";
+
+  function utcToIstHhmm(utcHhmm) {
+    if (!utcHhmm || !/^\d{2}:\d{2}$/.test(utcHhmm)) return "";
+    const parts = utcHhmm.split(":");
+    const total = (Number(parts[0]) * 60 + Number(parts[1]) + 330) % (24 * 60);
+    return String(Math.floor(total / 60)).padStart(2, "0") + ":" + String(total % 60).padStart(2, "0");
+  }
 
   async function refreshTriggerLogs() {
     try {
@@ -100,6 +113,10 @@
       if (!res.ok) return;
       const data = await res.json();
       savedList = data.decisions || [];
+      recipientEmail = data.recipient_email || "";
+      emailSandbox = Boolean(data.email_sandbox);
+      resendKeyConfigured = Boolean(data.resend_key_configured);
+      resendKeyMasked = data.resend_key_masked || "";
       choices = {};
       savedList.forEach(function (d) { choices[d.instance_id] = d.decision; });
       const btn = document.getElementById("sc-scheduled-btn");
@@ -143,6 +160,39 @@
     renderScheduledView();
   }
 
+  async function saveResendKey() {
+    const input = document.getElementById("sc-resend-key-input");
+    const msgEl = document.getElementById("sc-key-msg");
+    const key = input ? input.value.trim() : "";
+    if (!key) {
+      if (msgEl) msgEl.innerHTML = '<span style="color:#b42318;">Please paste your Resend API key first.</span>';
+      return;
+    }
+    if (msgEl) msgEl.innerHTML = '<span class="muted">Saving API key…</span>';
+    const res = await fetch("/scheduler/email-config", {
+      method: "POST",
+      headers: authHdrs({ "Content-Type": "application/json" }),
+      body: JSON.stringify({ resend_api_key: key })
+    });
+    const out = await res.json();
+    if (!res.ok) {
+      if (msgEl) msgEl.innerHTML = '<span style="color:#b42318;">' + esc(out.detail || "Could not save key") + "</span>";
+      return;
+    }
+    showKeyForm = false;
+    emailConfigNotice = out.message || "Resend API key saved.";
+    await refreshDecisions();
+    renderScheduledView();
+  }
+
+  async function removeResendKey() {
+    await fetch("/scheduler/email-config", { method: "DELETE", headers: authHdrs() });
+    emailConfigNotice = "";
+    showKeyForm = true;
+    await refreshDecisions();
+    renderScheduledView();
+  }
+
   async function notifyManager() {
     const emailEl = document.getElementById("sc-manager-email");
     const statusEl = document.getElementById("sc-notify-result");
@@ -181,13 +231,16 @@
     const buildRows = function (items, withTrigger) {
       if (!items.length) return '<tr><td colspan="7" class="muted" style="text-align:center;padding:18px;">None saved yet.</td></tr>';
       return items.map(function (r, idx) {
-        const defTime = defaultTimes[idx] || "17:00";
+        const defTime = utcToIstHhmm(r.trigger_time_utc) || defaultTimes[idx] || "17:00";
         const utcLabel = r.trigger_time_utc ? "UTC " + esc(r.trigger_time_utc) : "Off";
         const triggerCell = withTrigger
           ? '<div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;">' +
-            '<input type="text" class="sc-trig-time" data-id="' + esc(r.instance_id) + '" value="' + esc(defTime) + '" style="width:68px;height:28px;font-size:0.76rem;padding:0 6px;" title="24h HH:MM" />' +
-            '<button type="button" class="sc-choice-btn ' + (r.trigger_enabled ? "picked-yes" : "") + ' sc-trig-btn" data-id="' + esc(r.instance_id) + '" data-enabled="' + (r.trigger_enabled ? "1" : "0") + '">' +
-            (r.trigger_enabled ? "ON (" + utcLabel + ")" : "Enable Trigger") + "</button></div>"
+            '<span class="chip ' + (r.trigger_enabled ? "chip-green" : "chip-amber") + '" style="font-size:0.72rem;">' +
+            (r.trigger_enabled ? "Auto ON · " + esc(defTime) + " IST (" + utcLabel + ")" : "OFF") + "</span>" +
+            '<input type="text" class="sc-trig-time" data-id="' + esc(r.instance_id) + '" value="' + esc(defTime) + '" style="width:62px;height:26px;font-size:0.74rem;padding:0 6px;" title="Override IST 24h HH:MM" />' +
+            '<button type="button" class="sc-choice-btn sc-trig-save" data-id="' + esc(r.instance_id) + '" style="margin:0;padding:3px 8px;">Save</button>' +
+            '<button type="button" class="sc-choice-btn ' + (r.trigger_enabled ? "picked-no" : "picked-yes") + ' sc-trig-btn" data-id="' + esc(r.instance_id) + '" data-enabled="' + (r.trigger_enabled ? "1" : "0") + '" style="margin:0;padding:3px 8px;">' +
+            (r.trigger_enabled ? "Turn Off" : "Turn On") + "</button></div>"
           : '<span class="muted" style="font-size:0.75rem;">—</span>';
         return (
           "<tr>" +
@@ -205,19 +258,57 @@
 
     const trigLogText = triggerLogs.length
       ? triggerLogs.map(function (l) {
-          return "[" + l.timestamp_utc + "] " + l.instance_id + " -> " + l.recipient + " (" + l.mode + ", sent=" + l.sent + ") " + l.subject;
+          const base = "[" + l.timestamp_utc + "] " + l.instance_id + " -> " + l.recipient + " (" + l.mode + ", sent=" + l.sent + ") " + l.subject;
+          return l.sent ? base : base + (l.note ? "\n  Reason: " + l.note : "");
         }).join("\n")
       : "No automatic triggers have fired yet in this server session.";
+
+    const sandboxNotice = emailSandbox && !resendKeyConfigured
+      ? '<div class="callout callout-amber" style="margin-bottom:12px;"><div><strong>Configure your own Resend API key below</strong> so trigger emails deliver directly to <code>' + esc(recipientEmail || "your login email") + '</code> (free: 100 emails/day).</div></div>'
+      : "";
+
+    const shouldExpandConfig = !resendKeyConfigured || showKeyForm;
+    const savedFlash = emailConfigNotice
+      ? '<div class="callout callout-green" style="margin-bottom:12px;"><div><strong>Trigger Ready!</strong> ' + esc(emailConfigNotice) + "</div></div>"
+      : "";
+
+    const configCard = shouldExpandConfig
+      ? '<div class="surface" style="padding:18px 20px;margin-bottom:16px;border:1px solid #d0d5dd;">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">' +
+        '<h3 style="margin:0;font-size:0.98rem;">Configure Email Trigger (One-Time Setup)</h3>' +
+        (resendKeyConfigured ? '<button type="button" class="btn btn-secondary btn-sm" id="sc-hide-key-form">Cancel</button>' : "") +
+        "</div>" +
+        '<ol style="margin:0 0 12px 18px;padding:0;font-size:0.84rem;line-height:1.7;color:#344054;">' +
+        '<li>Go to <a href="https://resend.com" target="_blank" rel="noopener noreferrer"><strong>resend.com</strong></a></li>' +
+        '<li>Log in with the same email: <code>' + esc(recipientEmail || "your login email") + "</code></li>" +
+        "<li>Go to <strong>API Keys</strong> and create/get an API key</li>" +
+        "<li>Paste that key below and click <strong>Save API Key</strong></li>" +
+        "</ol>" +
+        '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">' +
+        '<input type="password" id="sc-resend-key-input" placeholder="re_..." style="flex:1;min-width:240px;max-width:380px;height:36px;padding:0 10px;border:1px solid #d0d5dd;border-radius:6px;font-family:var(--font-mono,monospace);font-size:0.82rem;" />' +
+        '<button type="button" class="btn btn-primary btn-sm" id="sc-save-key-btn">Save API Key</button>' +
+        "</div>" +
+        '<div id="sc-key-msg" style="font-size:0.78rem;margin-top:8px;">After saving, any EC2 instance in <strong>Scheduled</strong> will automatically send reminder emails to <code>' + esc(recipientEmail || "your login email") + "</code>.</div>" +
+        "</div>"
+      : '<div class="surface" style="padding:12px 20px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">' +
+        '<div style="font-size:0.83rem;color:#067647;"><strong>Email Trigger Configured</strong> — Using your Resend API key (<code>' + esc(resendKeyMasked) + '</code>) to email <code>' + esc(recipientEmail) + "</code>.</div>" +
+        '<div style="display:flex;gap:6px;">' +
+        '<button type="button" class="btn btn-secondary btn-sm" id="sc-change-key-btn">Change Key</button>' +
+        '<button type="button" class="btn btn-secondary btn-sm" id="sc-remove-key-btn">Remove</button>' +
+        "</div></div>";
 
     body.innerHTML =
       '<div class="surface kpi-strip">' +
       '<div class="kpi-cell"><div class="kpi-label">Scheduled (Plan Schedule)</div><div class="kpi-value num" style="color:#067647;">' + esc(planned.length) + "</div></div>" +
       '<div class="kpi-cell"><div class="kpi-label">Active Triggers</div><div class="kpi-value num" style="color:#175cd3;">' + esc(activeTriggers) + "</div></div>" +
       '<div class="kpi-cell"><div class="kpi-label">Total planned saving</div><div class="kpi-value num" style="color:#175cd3;">' + esc(money(totalSaving)) + "/mo</div></div>" +
-      '<div class="kpi-cell"><div class="kpi-label">Alert Recipient</div><div class="kpi-value" style="font-size:0.9rem;margin-top:11px;">Your account email</div></div>' +
+      '<div class="kpi-cell"><div class="kpi-label">Alert Recipient</div><div class="kpi-value mono" style="font-size:0.82rem;margin-top:11px;word-break:break-all;">' + esc(recipientEmail || "Your account email") + "</div></div>" +
       "</div>" +
+      savedFlash +
+      sandboxNotice +
+      configCard +
       '<div class="surface" style="padding:14px 20px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">' +
-      '<div style="font-size:0.83rem;color:#475467;">Enable a daily <strong>IST trigger</strong> (e.g., <code>12:30</code>, <code>13:00</code>, <code>13:30</code>) on any row below. Emails send automatically once per day to your signed-in account email.</div>' +
+      '<div style="font-size:0.83rem;color:#475467;">Saving <strong>Plan Schedule</strong> automatically enables a daily trigger at the instance&apos;s stop-window start time. You can override the <strong>IST trigger time</strong> (24h, e.g., <code>13:00</code>) below. Emails send once per UTC day to <code>' + esc(recipientEmail || "your login email") + '</code>.</div>' +
       '<button type="button" class="btn btn-primary btn-sm" id="sc-send-mail">Send Test Email Now</button>' +
       "</div>" +
       '<div id="sc-notify-result" style="margin-bottom:12px;"></div>' +
@@ -231,9 +322,25 @@
 
     const sendBtn = document.getElementById("sc-send-mail");
     if (sendBtn) sendBtn.addEventListener("click", notifyManager);
+    const saveKeyBtn = document.getElementById("sc-save-key-btn");
+    if (saveKeyBtn) saveKeyBtn.addEventListener("click", saveResendKey);
+    const changeKeyBtn = document.getElementById("sc-change-key-btn");
+    if (changeKeyBtn) changeKeyBtn.addEventListener("click", function () { showKeyForm = true; renderScheduledView(); });
+    const hideKeyBtn = document.getElementById("sc-hide-key-form");
+    if (hideKeyBtn) hideKeyBtn.addEventListener("click", function () { showKeyForm = false; renderScheduledView(); });
+    const removeKeyBtn = document.getElementById("sc-remove-key-btn");
+    if (removeKeyBtn) removeKeyBtn.addEventListener("click", removeResendKey);
     body.querySelectorAll(".sc-del-btn").forEach(function (btn) {
       btn.addEventListener("click", function () {
         removeDecision(btn.getAttribute("data-id"));
+      });
+    });
+    body.querySelectorAll(".sc-trig-save").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        const iid = btn.getAttribute("data-id");
+        const timeInput = body.querySelector('.sc-trig-time[data-id="' + iid + '"]');
+        const timeVal = timeInput ? timeInput.value.trim() : "12:30";
+        toggleTrigger(iid, true, timeVal, "IST");
       });
     });
     body.querySelectorAll(".sc-trig-btn").forEach(function (btn) {

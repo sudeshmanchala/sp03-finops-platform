@@ -19,13 +19,33 @@ ACTIVE_CPU_THRESHOLD_PCT = 10.0
 DAYS_PER_MONTH = 30.0
 
 
+def _longest_contiguous_range(hours: list[int]) -> tuple[int, int]:
+    """Return (start_hour, end_hour_exclusive) handling midnight wrap-around."""
+    hset = set(hours)
+    doubled = [h % 24 for h in range(48) if (h % 24) in hset]
+    if not doubled:
+        return (0, 0)
+    best_start, best_len = 0, 0
+    cur_start, cur_len = None, 0
+    for h in range(48):
+        if (h % 24) in hset:
+            if cur_start is None:
+                cur_start, cur_len = h, 1
+            else:
+                cur_len += 1
+            if cur_len > best_len and cur_len <= 24:
+                best_start, best_len = cur_start, cur_len
+        else:
+            cur_start, cur_len = None, 0
+    return (best_start % 24, (best_start + best_len) % 24)
+
+
 def _format_window(hours: list[int]) -> str:
     if not hours:
         return "None"
     if len(hours) == 24:
         return "00:00–24:00 UTC"
-    start = min(hours)
-    end = (max(hours) + 1) % 24
+    start, end = _longest_contiguous_range(hours)
     return f"{start:02d}:00–{end:02d}:00 UTC"
 
 
@@ -34,8 +54,9 @@ def _format_off_window(active_hours: list[int]) -> str:
         return "00:00–24:00 UTC"
     if len(active_hours) == 24:
         return "None"
-    start = (max(active_hours) + 1) % 24
-    end = min(active_hours)
+    active_set = set(active_hours)
+    idle_hours = [h for h in range(24) if h not in active_set]
+    start, end = _longest_contiguous_range(idle_hours)
     return f"{start:02d}:00–{end:02d}:00 UTC"
 
 
@@ -43,6 +64,7 @@ def evaluate_schedule(
     instance: dict[str, Any],
     hourly_cpu: Optional[list[Optional[float]]],
     catalog: dict[str, Any],
+    window_override: Optional[dict[str, str]] = None,
 ) -> dict[str, Any]:
     """Evaluate one EC2 instance's 24-hour CPU profile for off-hours scheduling."""
     types = catalog.get("instance_types", {})
@@ -81,8 +103,8 @@ def evaluate_schedule(
             "active_hours": ah,
             "active_hours_per_day": len(ah) if hourly_cpu and len(hourly_cpu) == 24 else None,
             "idle_hours_per_day": idle_count if hourly_cpu and len(hourly_cpu) == 24 else None,
-            "active_window": _format_window(ah) if hourly_cpu and len(hourly_cpu) == 24 else "—",
-            "off_window": _format_off_window(ah) if hourly_cpu and len(hourly_cpu) == 24 else "—",
+            "active_window": (window_override or {}).get("active_window") or (_format_window(ah) if hourly_cpu and len(hourly_cpu) == 24 else "—"),
+            "off_window": (window_override or {}).get("off_window") or (_format_off_window(ah) if hourly_cpu and len(hourly_cpu) == 24 else "—"),
             "hourly_cpu": hourly_cpu if hourly_cpu and len(hourly_cpu) == 24 else [],
             "current_monthly_cost": cost_24x7,
             "scheduled_monthly_cost": scheduled_cost if scheduled_cost is not None else cost_24x7,
@@ -124,9 +146,10 @@ def evaluate_schedule(
     saving = round(max(0.0, cost_24x7 - scheduled_cost), 2) if spec else 0.0
     saving_pct = round((idle_hours / 24.0) * 100.0, 1)
 
+    active_label = (window_override or {}).get("active_window") or _format_window(active_hours)
     return _row(
         "schedule_recommended",
-        f"Active {_format_window(active_hours)} ({len(active_hours)}h/day). Stop during off-hours ({idle_hours}h/day) to save ~{saving_pct}%.",
+        f"Active {active_label} ({len(active_hours)}h/day). Stop during off-hours ({idle_hours}h/day) to save ~{saving_pct}%.",
         active_hours=active_hours,
         scheduled_cost=scheduled_cost,
         saving=saving,
@@ -139,10 +162,12 @@ def analyze_schedules(
     profiles_by_id: dict[str, list[Optional[float]]],
     data_source: str = "fixture",
     catalog_path: Optional[Path] = None,
+    window_overrides: Optional[dict[str, dict[str, str]]] = None,
 ) -> dict[str, Any]:
     catalog = load_json(catalog_path or DEFAULT_CATALOG_PATH)
+    overrides = window_overrides if window_overrides is not None else (load_fixture_window_overrides() if data_source == "fixture" else {})
     rows = [
-        evaluate_schedule(item, profiles_by_id.get(item["resource_id"]), catalog)
+        evaluate_schedule(item, profiles_by_id.get(item["resource_id"]), catalog, window_override=overrides.get(item["resource_id"]))
         for item in inventory
         if item.get("resource_type") == "compute"
     ]
@@ -172,3 +197,8 @@ def analyze_schedules(
 def load_fixture_profiles(path: Optional[Path] = None) -> dict[str, list[Optional[float]]]:
     data = json.loads((path or DEFAULT_PROFILES_PATH).read_text(encoding="utf-8"))
     return data.get("profiles", {})
+
+
+def load_fixture_window_overrides(path: Optional[Path] = None) -> dict[str, dict[str, str]]:
+    data = json.loads((path or DEFAULT_PROFILES_PATH).read_text(encoding="utf-8"))
+    return data.get("window_overrides", {})

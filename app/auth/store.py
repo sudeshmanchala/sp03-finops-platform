@@ -40,6 +40,15 @@ def verify_password(password: str, stored_hash: str) -> bool:
         return False
 
 
+def mask_api_key(key: Optional[str]) -> Optional[str]:
+    cleaned = (key or "").strip()
+    if not cleaned:
+        return None
+    if len(cleaned) <= 7:
+        return "***"
+    return f"{cleaned[:3]}...{cleaned[-4:]}"
+
+
 class AuthStore:
     def __init__(
         self,
@@ -65,10 +74,12 @@ class AuthStore:
                             email TEXT UNIQUE NOT NULL,
                             name TEXT NOT NULL,
                             password_hash TEXT NOT NULL,
-                            created_at_utc TEXT NOT NULL
+                            created_at_utc TEXT NOT NULL,
+                            resend_api_key TEXT
                         )
                         """
                     )
+                    cur.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS resend_api_key TEXT")
                     cur.execute(
                         """
                         CREATE TABLE IF NOT EXISTS sessions (
@@ -89,10 +100,14 @@ class AuthStore:
                     email TEXT UNIQUE NOT NULL,
                     name TEXT NOT NULL,
                     password_hash TEXT NOT NULL,
-                    created_at_utc TEXT NOT NULL
+                    created_at_utc TEXT NOT NULL,
+                    resend_api_key TEXT
                 )
                 """
             )
+            cols = {r[1] for r in conn.execute("PRAGMA table_info(users)").fetchall()}
+            if "resend_api_key" not in cols:
+                conn.execute("ALTER TABLE users ADD COLUMN resend_api_key TEXT")
             conn.execute(
                 """
                 CREATE TABLE IF NOT EXISTS sessions (
@@ -240,3 +255,41 @@ class AuthStore:
             with sqlite3.connect(self.db_path) as conn:
                 conn.execute("DELETE FROM sessions WHERE token = ?", (token,))
                 conn.commit()
+
+    def set_resend_api_key(self, email: str, api_key: Optional[str]) -> bool:
+        norm_email = email.strip().lower()
+        cleaned = (api_key or "").strip() or None
+        if self.backend == "postgres":
+            import psycopg
+
+            with psycopg.connect(self.database_url) as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        "UPDATE users SET resend_api_key = %s WHERE email = %s",
+                        (cleaned, norm_email),
+                    )
+                    updated = cur.rowcount > 0
+                conn.commit()
+            return updated
+
+        with sqlite3.connect(self.db_path) as conn:
+            cur = conn.execute(
+                "UPDATE users SET resend_api_key = ? WHERE email = ?",
+                (cleaned, norm_email),
+            )
+            conn.commit()
+            return cur.rowcount > 0
+
+    def get_resend_api_key(self, email: str) -> Optional[str]:
+        norm_email = email.strip().lower()
+        if self.backend == "postgres":
+            import psycopg
+
+            with psycopg.connect(self.database_url) as conn:
+                with conn.cursor() as cur:
+                    cur.execute("SELECT resend_api_key FROM users WHERE email = %s", (norm_email,))
+                    row = cur.fetchone()
+        else:
+            with sqlite3.connect(self.db_path) as conn:
+                row = conn.execute("SELECT resend_api_key FROM users WHERE email = ?", (norm_email,)).fetchone()
+        return (row[0] or "").strip() or None if row else None

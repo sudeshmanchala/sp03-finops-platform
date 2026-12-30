@@ -21,9 +21,14 @@ from app.storage import create_state_store
 from app.workflow import FinOpsService
 
 
+_store = create_state_store()
+_service = FinOpsService(store=_store)
+_auth_store = AuthStore()
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    task = asyncio.create_task(reminder_loop(ScheduleDecisionStore()))
+    task = asyncio.create_task(reminder_loop(ScheduleDecisionStore(), auth_store=_auth_store))
     try:
         yield
     finally:
@@ -36,10 +41,6 @@ app = FastAPI(
     description="Safe, auditable FinOps advisor with deterministic policy gates and scoped AWS lab execution.",
     lifespan=lifespan,
 )
-
-_store = create_state_store()
-_service = FinOpsService(store=_store)
-_auth_store = AuthStore()
 
 
 def require_manager(
@@ -124,4 +125,4 @@ def get_audit(run_id: str, _: str = Depends(require_manager)) -> list[AuditEvent
 
 app.include_router(build_auth_router(_auth_store))
 app.include_router(build_router(require_manager))
-app.include_router(build_scheduler_router(require_manager))
+app.include_router(build_scheduler_router(require_manager, auth_store=_auth_store))

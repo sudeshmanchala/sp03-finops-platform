@@ -113,5 +113,35 @@
     "provenance": "synthetic-fixture-v2",
     "public_ip_type": "none",
     "lb_group_size": 1
+  },
+  {
+    "resource_id": "i-lab-test-1600",
+    "resource_type": "compute",
+    "service": "AmazonEC2",
+    "instance_type": "t3.medium",
+    "state": "running",
+    "tags": {
+      "env": "lab",
+      "owner": "team-qa",
+      "service": "demo-4pm-5pm-ist"
+    },
+    "provenance": "synthetic-fixture-v2",
+    "public_ip_type": "auto",
+    "lb_group_size": 1
+  },
+  {
+    "resource_id": "i-lab-stop-5pm",
+    "resource_type": "compute",
+    "service": "AmazonEC2",
+    "instance_type": "t3.medium",
+    "state": "running",
+    "tags": {
+      "env": "lab",
+      "owner": "team-qa",
+      "service": "demo-5pm-6pm-ist"
+    },
+    "provenance": "synthetic-fixture-v2",
+    "public_ip_type": "auto",
+    "lb_group_size": 1
   }
 ]

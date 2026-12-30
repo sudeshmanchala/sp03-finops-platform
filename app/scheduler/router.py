@@ -11,6 +11,7 @@ from fastapi import APIRouter, Body, Depends, HTTPException, Query
 from fastapi.responses import Response
 from pydantic import BaseModel
 
+from app.auth.store import AuthStore, mask_api_key
 from app.config import settings
 from app.scheduler.engine import analyze_schedules, load_fixture_profiles
 from app.scheduler.notifier import send_manager_notification
@@ -43,7 +44,19 @@ class SetTriggerRequest(BaseModel):
     tz: Literal["IST", "UTC"] = "IST"
 
 
+class EmailConfigRequest(BaseModel):
+    resend_api_key: str
+
+
 _TIME_RE = re.compile(r"^([01]\d|2[0-3]):([0-5]\d)$")
+_OFF_WINDOW_START_RE = re.compile(r"^([01]\d|2[0-3]):([0-5]\d)\s*[–-]\s*([01]\d|2[0-3]):([0-5]\d)\s*UTC$", re.IGNORECASE)
+
+
+def _extract_off_window_start_utc(off_window: str) -> Optional[str]:
+    m = _OFF_WINDOW_START_RE.match((off_window or "").strip())
+    if not m:
+        return None
+    return f"{m.group(1)}:{m.group(2)}"
 
 
 def _to_utc_hhmm(time_str: str, tz: str) -> str:
@@ -113,7 +126,7 @@ def _run_schedule_analysis(req: Optional[RunRequest] = None) -> dict:
     return result
 
 
-def build_router(require_manager: Callable) -> APIRouter:
+def build_router(require_manager: Callable, auth_store: Optional[AuthStore] = None) -> APIRouter:
     router = APIRouter(tags=["scheduler"])
     store = ScheduleDecisionStore()
 
@@ -135,12 +148,53 @@ def build_router(require_manager: Callable) -> APIRouter:
     ) -> dict:
         items = store.list_all(owner_id=actor, decision=decision)
         planned = [i for i in items if i["decision"] == "plan"]
+        recipient_email = actor if "@" in actor else (settings.manager_email or "(not configured)")
+        resend_from = (settings.resend_from or "onboarding@resend.dev").strip().lower()
+        user_key = auth_store.get_resend_api_key(actor) if (auth_store and "@" in actor) else None
+        email_sandbox = bool((not user_key) and settings.resend_api_key and resend_from == "onboarding@resend.dev")
         return {
             "count": len(items),
             "planned_count": len(planned),
             "total_planned_monthly_saving": round(sum(float(i["projected_monthly_saving"]) for i in planned), 2),
+            "recipient_email": recipient_email,
+            "resend_key_configured": bool(user_key),
+            "resend_key_masked": mask_api_key(user_key),
+            "email_sandbox": email_sandbox,
             "decisions": items,
         }
+
+    @router.post("/scheduler/email-config")
+    def save_email_config(
+        req: EmailConfigRequest,
+        actor: str = Depends(require_manager),
+    ) -> dict:
+        if not auth_store or "@" not in actor:
+            raise HTTPException(
+                status_code=400,
+                detail="Please sign in with your email account to configure a personal Resend API key.",
+            )
+        key = req.resend_api_key.strip()
+        if not key.startswith("re_") or len(key) < 10:
+            raise HTTPException(
+                status_code=400,
+                detail="Please paste a valid Resend API key (starts with 're_').",
+            )
+        ok = auth_store.set_resend_api_key(actor, key)
+        if not ok:
+            raise HTTPException(status_code=404, detail="Account not found.")
+        return {
+            "configured": True,
+            "masked_key": mask_api_key(key),
+            "recipient_email": actor,
+            "message": f"Resend API key saved for {actor}. Scheduled EC2 reminders will trigger automatically.",
+        }
+
+    @router.delete("/scheduler/email-config")
+    def delete_email_config(actor: str = Depends(require_manager)) -> dict:
+        if not auth_store or "@" not in actor:
+            raise HTTPException(status_code=400, detail="Email account login required.")
+        auth_store.set_resend_api_key(actor, None)
+        return {"configured": False, "masked_key": None}
 
     @router.post("/scheduler/decisions")
     def save_decision(
@@ -153,7 +207,14 @@ def build_router(require_manager: Callable) -> APIRouter:
         payload = req.model_dump()
         payload["owner_id"] = actor
         payload["decided_by"] = actor
-        return store.upsert(payload)
+        saved = store.upsert(payload)
+        if req.decision == "plan":
+            auto_utc = _extract_off_window_start_utc(req.off_window)
+            if auto_utc:
+                store.set_trigger(owner_id=actor, instance_id=req.instance_id, enabled=True, trigger_time_utc=auto_utc)
+                saved["trigger_enabled"] = True
+                saved["trigger_time_utc"] = auto_utc
+        return saved
 
     @router.delete("/scheduler/decisions/{instance_id}")
     def delete_decision(instance_id: str, actor: str = Depends(require_manager)) -> dict:
@@ -198,7 +259,13 @@ def build_router(require_manager: Callable) -> APIRouter:
             raise HTTPException(status_code=400, detail="No EC2 instances are currently scheduled (Plan Schedule).")
         default_addr = actor if "@" in actor else settings.manager_email
         recipient = ((req.recipient if req else None) or default_addr or "").strip()
-        return send_manager_notification(planned=planned, recipient=recipient, requested_by=actor)
+        user_key = auth_store.get_resend_api_key(actor) if (auth_store and "@" in actor) else None
+        return send_manager_notification(
+            planned=planned,
+            recipient=recipient,
+            requested_by=actor,
+            resend_api_key=user_key,
+        )
 
     @router.get("/scheduler/panel.js")
     def get_panel_js() -> Response:

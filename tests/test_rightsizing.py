@@ -155,11 +155,11 @@ def test_rightsizing_api_auth_and_panel_script():
     # Missing API key must be rejected
     assert client.get("/rightsizing").status_code == 401
 
-    # Valid manager API key returns unified main-pipeline EC2 instances (7 EC2s, 2 downgradable)
+    # Valid manager API key returns unified main-pipeline EC2 instances (9 EC2s, 2 downgradable)
     ok = client.get("/rightsizing", headers={"X-API-Key": settings.api_key_manager})
     assert ok.status_code == 200
     data = ok.json()
-    assert data["summary"]["total_instances"] == 7
+    assert data["summary"]["total_instances"] == 9
     assert data["summary"]["counts"]["possible"] == 2
     assert data["summary"]["total_projected_monthly_saving"] == 243.36
     by_id = {r["instance_id"]: r for r in data["instances"]}

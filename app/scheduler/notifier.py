@@ -38,16 +38,18 @@ def send_manager_notification(
     planned: list[dict[str, Any]],
     recipient: str,
     requested_by: str,
+    resend_api_key: str | None = None,
 ) -> dict[str, Any]:
     subject, body = compose_schedule_email(planned, recipient, requested_by)
     to_addr = (recipient or settings.manager_email or "").strip()
+    active_resend_key = (resend_api_key or settings.resend_api_key or "").strip()
 
-    # 1. Preferred: Resend API (no password needed)
-    if settings.resend_api_key and to_addr:
+    # 1. Preferred: Resend API (per-user key first, then server .env key)
+    if active_resend_key and to_addr:
         resp = httpx.post(
             "https://api.resend.com/emails",
             headers={
-                "Authorization": f"Bearer {settings.resend_api_key}",
+                "Authorization": f"Bearer {active_resend_key}",
                 "Content-Type": "application/json",
             },
             json={

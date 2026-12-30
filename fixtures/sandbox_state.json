@@ -1,7 +1,11 @@
 {
-  "i-lab-idle-01": "running",
+  "i-lab-idle-01": "stopped",
+  "i-lab-oversized-01": "running",
+  "i-lab-m5-01": "running",
   "i-prod-critical-01": "running",
   "i-unowned-01": "running",
   "i-missing-mem-01": "running",
-  "i-inject-01": "running"
+  "i-inject-01": "running",
+  "i-lab-test-1600": "running",
+  "i-lab-stop-5pm": "running"
 }

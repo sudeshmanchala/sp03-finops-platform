@@ -2,8 +2,8 @@
   "snapshot_date": "2026-12-24",
   "currency": "USD",
   "window_days": 30,
-  "expected_total_cost": 316.0,
-  "provenance": "synthetic-fixture-v1",
+  "expected_total_cost": 664.48,
+  "provenance": "synthetic-fixture-v2",
   "records": [
     {
       "date": "2026-11-25",
@@ -13,7 +13,7 @@
       "unit_rate": 0.1,
       "cost": 2.4,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-11-26",
@@ -23,7 +23,7 @@
       "unit_rate": 0.1,
       "cost": 2.4,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-11-27",
@@ -33,7 +33,7 @@
       "unit_rate": 0.1,
       "cost": 2.4,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-11-28",
@@ -43,7 +43,7 @@
       "unit_rate": 0.1,
       "cost": 2.4,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-11-29",
@@ -53,7 +53,7 @@
       "unit_rate": 0.1,
       "cost": 2.4,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-11-30",
@@ -63,7 +63,7 @@
       "unit_rate": 0.1,
       "cost": 2.4,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-01",
@@ -73,7 +73,7 @@
       "unit_rate": 0.1,
       "cost": 2.4,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-02",
@@ -83,7 +83,7 @@
       "unit_rate": 0.1,
       "cost": 2.4,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-03",
@@ -93,7 +93,7 @@
       "unit_rate": 0.1,
       "cost": 2.4,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-04",
@@ -103,7 +103,7 @@
       "unit_rate": 0.1,
       "cost": 2.4,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-05",
@@ -113,7 +113,7 @@
       "unit_rate": 0.1,
       "cost": 2.4,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-06",
@@ -123,7 +123,7 @@
       "unit_rate": 0.1,
       "cost": 2.4,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-07",
@@ -133,7 +133,7 @@
       "unit_rate": 0.1,
       "cost": 2.4,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-08",
@@ -143,7 +143,7 @@
       "unit_rate": 0.1,
       "cost": 2.4,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-09",
@@ -153,7 +153,7 @@
       "unit_rate": 0.1,
       "cost": 2.4,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-10",
@@ -163,7 +163,7 @@
       "unit_rate": 0.1,
       "cost": 2.4,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-11",
@@ -173,7 +173,7 @@
       "unit_rate": 0.1,
       "cost": 2.4,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-12",
@@ -183,7 +183,7 @@
       "unit_rate": 0.1,
       "cost": 2.4,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-13",
@@ -193,7 +193,7 @@
       "unit_rate": 0.1,
       "cost": 2.4,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-14",
@@ -203,7 +203,7 @@
       "unit_rate": 0.1,
       "cost": 2.4,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-15",
@@ -213,7 +213,7 @@
       "unit_rate": 0.1,
       "cost": 2.4,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-16",
@@ -223,7 +223,7 @@
       "unit_rate": 0.1,
       "cost": 2.4,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-17",
@@ -233,7 +233,7 @@
       "unit_rate": 0.1,
       "cost": 2.4,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-18",
@@ -243,7 +243,7 @@
       "unit_rate": 0.1,
       "cost": 2.4,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-19",
@@ -253,7 +253,7 @@
       "unit_rate": 0.1,
       "cost": 2.4,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-20",
@@ -263,7 +263,7 @@
       "unit_rate": 0.1,
       "cost": 2.4,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-21",
@@ -273,7 +273,7 @@
       "unit_rate": 0.1,
       "cost": 2.4,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-22",
@@ -283,7 +283,7 @@
       "unit_rate": 0.1,
       "cost": 2.4,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-23",
@@ -293,7 +293,7 @@
       "unit_rate": 0.1,
       "cost": 2.4,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-24",
@@ -303,7 +303,607 @@
       "unit_rate": 0.1,
       "cost": 2.4,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
+    },
+    {
+      "date": "2026-11-25",
+      "resource_id": "i-lab-oversized-01",
+      "service": "AmazonEC2",
+      "usage_hours": 24.0,
+      "unit_rate": 0.1,
+      "cost": 2.4,
+      "currency": "USD",
+      "provenance": "synthetic-fixture-v2"
+    },
+    {
+      "date": "2026-11-26",
+      "resource_id": "i-lab-oversized-01",
+      "service": "AmazonEC2",
+      "usage_hours": 24.0,
+      "unit_rate": 0.1,
+      "cost": 2.4,
+      "currency": "USD",
+      "provenance": "synthetic-fixture-v2"
+    },
+    {
+      "date": "2026-11-27",
+      "resource_id": "i-lab-oversized-01",
+      "service": "AmazonEC2",
+      "usage_hours": 24.0,
+      "unit_rate": 0.1,
+      "cost": 2.4,
+      "currency": "USD",
+      "provenance": "synthetic-fixture-v2"
+    },
+    {
+      "date": "2026-11-28",
+      "resource_id": "i-lab-oversized-01",
+      "service": "AmazonEC2",
+      "usage_hours": 24.0,
+      "unit_rate": 0.1,
+      "cost": 2.4,
+      "currency": "USD",
+      "provenance": "synthetic-fixture-v2"
+    },
+    {
+      "date": "2026-11-29",
+      "resource_id": "i-lab-oversized-01",
+      "service": "AmazonEC2",
+      "usage_hours": 24.0,
+      "unit_rate": 0.1,
+      "cost": 2.4,
+      "currency": "USD",
+      "provenance": "synthetic-fixture-v2"
+    },
+    {
+      "date": "2026-11-30",
+      "resource_id": "i-lab-oversized-01",
+      "service": "AmazonEC2",
+      "usage_hours": 24.0,
+      "unit_rate": 0.1,
+      "cost": 2.4,
+      "currency": "USD",
+      "provenance": "synthetic-fixture-v2"
+    },
+    {
+      "date": "2026-12-01",
+      "resource_id": "i-lab-oversized-01",
+      "service": "AmazonEC2",
+      "usage_hours": 24.0,
+      "unit_rate": 0.1,
+      "cost": 2.4,
+      "currency": "USD",
+      "provenance": "synthetic-fixture-v2"
+    },
+    {
+      "date": "2026-12-02",
+      "resource_id": "i-lab-oversized-01",
+      "service": "AmazonEC2",
+      "usage_hours": 24.0,
+      "unit_rate": 0.1,
+      "cost": 2.4,
+      "currency": "USD",
+      "provenance": "synthetic-fixture-v2"
+    },
+    {
+      "date": "2026-12-03",
+      "resource_id": "i-lab-oversized-01",
+      "service": "AmazonEC2",
+      "usage_hours": 24.0,
+      "unit_rate": 0.1,
+      "cost": 2.4,
+      "currency": "USD",
+      "provenance": "synthetic-fixture-v2"
+    },
+    {
+      "date": "2026-12-04",
+      "resource_id": "i-lab-oversized-01",
+      "service": "AmazonEC2",
+      "usage_hours": 24.0,
+      "unit_rate": 0.1,
+      "cost": 2.4,
+      "currency": "USD",
+      "provenance": "synthetic-fixture-v2"
+    },
+    {
+      "date": "2026-12-05",
+      "resource_id": "i-lab-oversized-01",
+      "service": "AmazonEC2",
+      "usage_hours": 24.0,
+      "unit_rate": 0.1,
+      "cost": 2.4,
+      "currency": "USD",
+      "provenance": "synthetic-fixture-v2"
+    },
+    {
+      "date": "2026-12-06",
+      "resource_id": "i-lab-oversized-01",
+      "service": "AmazonEC2",
+      "usage_hours": 24.0,
+      "unit_rate": 0.1,
+      "cost": 2.4,
+      "currency": "USD",
+      "provenance": "synthetic-fixture-v2"
+    },
+    {
+      "date": "2026-12-07",
+      "resource_id": "i-lab-oversized-01",
+      "service": "AmazonEC2",
+      "usage_hours": 24.0,
+      "unit_rate": 0.1,
+      "cost": 2.4,
+      "currency": "USD",
+      "provenance": "synthetic-fixture-v2"
+    },
+    {
+      "date": "2026-12-08",
+      "resource_id": "i-lab-oversized-01",
+      "service": "AmazonEC2",
+      "usage_hours": 24.0,
+      "unit_rate": 0.1,
+      "cost": 2.4,
+      "currency": "USD",
+      "provenance": "synthetic-fixture-v2"
+    },
+    {
+      "date": "2026-12-09",
+      "resource_id": "i-lab-oversized-01",
+      "service": "AmazonEC2",
+      "usage_hours": 24.0,
+      "unit_rate": 0.1,
+      "cost": 2.4,
+      "currency": "USD",
+      "provenance": "synthetic-fixture-v2"
+    },
+    {
+      "date": "2026-12-10",
+      "resource_id": "i-lab-oversized-01",
+      "service": "AmazonEC2",
+      "usage_hours": 24.0,
+      "unit_rate": 0.1,
+      "cost": 2.4,
+      "currency": "USD",
+      "provenance": "synthetic-fixture-v2"
+    },
+    {
+      "date": "2026-12-11",
+      "resource_id": "i-lab-oversized-01",
+      "service": "AmazonEC2",
+      "usage_hours": 24.0,
+      "unit_rate": 0.1,
+      "cost": 2.4,
+      "currency": "USD",
+      "provenance": "synthetic-fixture-v2"
+    },
+    {
+      "date": "2026-12-12",
+      "resource_id": "i-lab-oversized-01",
+      "service": "AmazonEC2",
+      "usage_hours": 24.0,
+      "unit_rate": 0.1,
+      "cost": 2.4,
+      "currency": "USD",
+      "provenance": "synthetic-fixture-v2"
+    },
+    {
+      "date": "2026-12-13",
+      "resource_id": "i-lab-oversized-01",
+      "service": "AmazonEC2",
+      "usage_hours": 24.0,
+      "unit_rate": 0.1,
+      "cost": 2.4,
+      "currency": "USD",
+      "provenance": "synthetic-fixture-v2"
+    },
+    {
+      "date": "2026-12-14",
+      "resource_id": "i-lab-oversized-01",
+      "service": "AmazonEC2",
+      "usage_hours": 24.0,
+      "unit_rate": 0.1,
+      "cost": 2.4,
+      "currency": "USD",
+      "provenance": "synthetic-fixture-v2"
+    },
+    {
+      "date": "2026-12-15",
+      "resource_id": "i-lab-oversized-01",
+      "service": "AmazonEC2",
+      "usage_hours": 24.0,
+      "unit_rate": 0.1,
+      "cost": 2.4,
+      "currency": "USD",
+      "provenance": "synthetic-fixture-v2"
+    },
+    {
+      "date": "2026-12-16",
+      "resource_id": "i-lab-oversized-01",
+      "service": "AmazonEC2",
+      "usage_hours": 24.0,
+      "unit_rate": 0.1,
+      "cost": 2.4,
+      "currency": "USD",
+      "provenance": "synthetic-fixture-v2"
+    },
+    {
+      "date": "2026-12-17",
+      "resource_id": "i-lab-oversized-01",
+      "service": "AmazonEC2",
+      "usage_hours": 24.0,
+      "unit_rate": 0.1,
+      "cost": 2.4,
+      "currency": "USD",
+      "provenance": "synthetic-fixture-v2"
+    },
+    {
+      "date": "2026-12-18",
+      "resource_id": "i-lab-oversized-01",
+      "service": "AmazonEC2",
+      "usage_hours": 24.0,
+      "unit_rate": 0.1,
+      "cost": 2.4,
+      "currency": "USD",
+      "provenance": "synthetic-fixture-v2"
+    },
+    {
+      "date": "2026-12-19",
+      "resource_id": "i-lab-oversized-01",
+      "service": "AmazonEC2",
+      "usage_hours": 24.0,
+      "unit_rate": 0.1,
+      "cost": 2.4,
+      "currency": "USD",
+      "provenance": "synthetic-fixture-v2"
+    },
+    {
+      "date": "2026-12-20",
+      "resource_id": "i-lab-oversized-01",
+      "service": "AmazonEC2",
+      "usage_hours": 24.0,
+      "unit_rate": 0.1,
+      "cost": 2.4,
+      "currency": "USD",
+      "provenance": "synthetic-fixture-v2"
+    },
+    {
+      "date": "2026-12-21",
+      "resource_id": "i-lab-oversized-01",
+      "service": "AmazonEC2",
+      "usage_hours": 24.0,
+      "unit_rate": 0.1,
+      "cost": 2.4,
+      "currency": "USD",
+      "provenance": "synthetic-fixture-v2"
+    },
+    {
+      "date": "2026-12-22",
+      "resource_id": "i-lab-oversized-01",
+      "service": "AmazonEC2",
+      "usage_hours": 24.0,
+      "unit_rate": 0.1,
+      "cost": 2.4,
+      "currency": "USD",
+      "provenance": "synthetic-fixture-v2"
+    },
+    {
+      "date": "2026-12-23",
+      "resource_id": "i-lab-oversized-01",
+      "service": "AmazonEC2",
+      "usage_hours": 24.0,
+      "unit_rate": 0.1,
+      "cost": 2.4,
+      "currency": "USD",
+      "provenance": "synthetic-fixture-v2"
+    },
+    {
+      "date": "2026-12-24",
+      "resource_id": "i-lab-oversized-01",
+      "service": "AmazonEC2",
+      "usage_hours": 24.0,
+      "unit_rate": 0.1,
+      "cost": 2.4,
+      "currency": "USD",
+      "provenance": "synthetic-fixture-v2"
+    },
+    {
+      "date": "2026-11-25",
+      "resource_id": "i-lab-m5-01",
+      "service": "AmazonEC2",
+      "usage_hours": 24.0,
+      "unit_rate": 0.384,
+      "cost": 9.216,
+      "currency": "USD",
+      "provenance": "synthetic-fixture-v2"
+    },
+    {
+      "date": "2026-11-26",
+      "resource_id": "i-lab-m5-01",
+      "service": "AmazonEC2",
+      "usage_hours": 24.0,
+      "unit_rate": 0.384,
+      "cost": 9.216,
+      "currency": "USD",
+      "provenance": "synthetic-fixture-v2"
+    },
+    {
+      "date": "2026-11-27",
+      "resource_id": "i-lab-m5-01",
+      "service": "AmazonEC2",
+      "usage_hours": 24.0,
+      "unit_rate": 0.384,
+      "cost": 9.216,
+      "currency": "USD",
+      "provenance": "synthetic-fixture-v2"
+    },
+    {
+      "date": "2026-11-28",
+      "resource_id": "i-lab-m5-01",
+      "service": "AmazonEC2",
+      "usage_hours": 24.0,
+      "unit_rate": 0.384,
+      "cost": 9.216,
+      "currency": "USD",
+      "provenance": "synthetic-fixture-v2"
+    },
+    {
+      "date": "2026-11-29",
+      "resource_id": "i-lab-m5-01",
+      "service": "AmazonEC2",
+      "usage_hours": 24.0,
+      "unit_rate": 0.384,
+      "cost": 9.216,
+      "currency": "USD",
+      "provenance": "synthetic-fixture-v2"
+    },
+    {
+      "date": "2026-11-30",
+      "resource_id": "i-lab-m5-01",
+      "service": "AmazonEC2",
+      "usage_hours": 24.0,
+      "unit_rate": 0.384,
+      "cost": 9.216,
+      "currency": "USD",
+      "provenance": "synthetic-fixture-v2"
+    },
+    {
+      "date": "2026-12-01",
+      "resource_id": "i-lab-m5-01",
+      "service": "AmazonEC2",
+      "usage_hours": 24.0,
+      "unit_rate": 0.384,
+      "cost": 9.216,
+      "currency": "USD",
+      "provenance": "synthetic-fixture-v2"
+    },
+    {
+      "date": "2026-12-02",
+      "resource_id": "i-lab-m5-01",
+      "service": "AmazonEC2",
+      "usage_hours": 24.0,
+      "unit_rate": 0.384,
+      "cost": 9.216,
+      "currency": "USD",
+      "provenance": "synthetic-fixture-v2"
+    },
+    {
+      "date": "2026-12-03",
+      "resource_id": "i-lab-m5-01",
+      "service": "AmazonEC2",
+      "usage_hours": 24.0,
+      "unit_rate": 0.384,
+      "cost": 9.216,
+      "currency": "USD",
+      "provenance": "synthetic-fixture-v2"
+    },
+    {
+      "date": "2026-12-04",
+      "resource_id": "i-lab-m5-01",
+      "service": "AmazonEC2",
+      "usage_hours": 24.0,
+      "unit_rate": 0.384,
+      "cost": 9.216,
+      "currency": "USD",
+      "provenance": "synthetic-fixture-v2"
+    },
+    {
+      "date": "2026-12-05",
+      "resource_id": "i-lab-m5-01",
+      "service": "AmazonEC2",
+      "usage_hours": 24.0,
+      "unit_rate": 0.384,
+      "cost": 9.216,
+      "currency": "USD",
+      "provenance": "synthetic-fixture-v2"
+    },
+    {
+      "date": "2026-12-06",
+      "resource_id": "i-lab-m5-01",
+      "service": "AmazonEC2",
+      "usage_hours": 24.0,
+      "unit_rate": 0.384,
+      "cost": 9.216,
+      "currency": "USD",
+      "provenance": "synthetic-fixture-v2"
+    },
+    {
+      "date": "2026-12-07",
+      "resource_id": "i-lab-m5-01",
+      "service": "AmazonEC2",
+      "usage_hours": 24.0,
+      "unit_rate": 0.384,
+      "cost": 9.216,
+      "currency": "USD",
+      "provenance": "synthetic-fixture-v2"
+    },
+    {
+      "date": "2026-12-08",
+      "resource_id": "i-lab-m5-01",
+      "service": "AmazonEC2",
+      "usage_hours": 24.0,
+      "unit_rate": 0.384,
+      "cost": 9.216,
+      "currency": "USD",
+      "provenance": "synthetic-fixture-v2"
+    },
+    {
+      "date": "2026-12-09",
+      "resource_id": "i-lab-m5-01",
+      "service": "AmazonEC2",
+      "usage_hours": 24.0,
+      "unit_rate": 0.384,
+      "cost": 9.216,
+      "currency": "USD",
+      "provenance": "synthetic-fixture-v2"
+    },
+    {
+      "date": "2026-12-10",
+      "resource_id": "i-lab-m5-01",
+      "service": "AmazonEC2",
+      "usage_hours": 24.0,
+      "unit_rate": 0.384,
+      "cost": 9.216,
+      "currency": "USD",
+      "provenance": "synthetic-fixture-v2"
+    },
+    {
+      "date": "2026-12-11",
+      "resource_id": "i-lab-m5-01",
+      "service": "AmazonEC2",
+      "usage_hours": 24.0,
+      "unit_rate": 0.384,
+      "cost": 9.216,
+      "currency": "USD",
+      "provenance": "synthetic-fixture-v2"
+    },
+    {
+      "date": "2026-12-12",
+      "resource_id": "i-lab-m5-01",
+      "service": "AmazonEC2",
+      "usage_hours": 24.0,
+      "unit_rate": 0.384,
+      "cost": 9.216,
+      "currency": "USD",
+      "provenance": "synthetic-fixture-v2"
+    },
+    {
+      "date": "2026-12-13",
+      "resource_id": "i-lab-m5-01",
+      "service": "AmazonEC2",
+      "usage_hours": 24.0,
+      "unit_rate": 0.384,
+      "cost": 9.216,
+      "currency": "USD",
+      "provenance": "synthetic-fixture-v2"
+    },
+    {
+      "date": "2026-12-14",
+      "resource_id": "i-lab-m5-01",
+      "service": "AmazonEC2",
+      "usage_hours": 24.0,
+      "unit_rate": 0.384,
+      "cost": 9.216,
+      "currency": "USD",
+      "provenance": "synthetic-fixture-v2"
+    },
+    {
+      "date": "2026-12-15",
+      "resource_id": "i-lab-m5-01",
+      "service": "AmazonEC2",
+      "usage_hours": 24.0,
+      "unit_rate": 0.384,
+      "cost": 9.216,
+      "currency": "USD",
+      "provenance": "synthetic-fixture-v2"
+    },
+    {
+      "date": "2026-12-16",
+      "resource_id": "i-lab-m5-01",
+      "service": "AmazonEC2",
+      "usage_hours": 24.0,
+      "unit_rate": 0.384,
+      "cost": 9.216,
+      "currency": "USD",
+      "provenance": "synthetic-fixture-v2"
+    },
+    {
+      "date": "2026-12-17",
+      "resource_id": "i-lab-m5-01",
+      "service": "AmazonEC2",
+      "usage_hours": 24.0,
+      "unit_rate": 0.384,
+      "cost": 9.216,
+      "currency": "USD",
+      "provenance": "synthetic-fixture-v2"
+    },
+    {
+      "date": "2026-12-18",
+      "resource_id": "i-lab-m5-01",
+      "service": "AmazonEC2",
+      "usage_hours": 24.0,
+      "unit_rate": 0.384,
+      "cost": 9.216,
+      "currency": "USD",
+      "provenance": "synthetic-fixture-v2"
+    },
+    {
+      "date": "2026-12-19",
+      "resource_id": "i-lab-m5-01",
+      "service": "AmazonEC2",
+      "usage_hours": 24.0,
+      "unit_rate": 0.384,
+      "cost": 9.216,
+      "currency": "USD",
+      "provenance": "synthetic-fixture-v2"
+    },
+    {
+      "date": "2026-12-20",
+      "resource_id": "i-lab-m5-01",
+      "service": "AmazonEC2",
+      "usage_hours": 24.0,
+      "unit_rate": 0.384,
+      "cost": 9.216,
+      "currency": "USD",
+      "provenance": "synthetic-fixture-v2"
+    },
+    {
+      "date": "2026-12-21",
+      "resource_id": "i-lab-m5-01",
+      "service": "AmazonEC2",
+      "usage_hours": 24.0,
+      "unit_rate": 0.384,
+      "cost": 9.216,
+      "currency": "USD",
+      "provenance": "synthetic-fixture-v2"
+    },
+    {
+      "date": "2026-12-22",
+      "resource_id": "i-lab-m5-01",
+      "service": "AmazonEC2",
+      "usage_hours": 24.0,
+      "unit_rate": 0.384,
+      "cost": 9.216,
+      "currency": "USD",
+      "provenance": "synthetic-fixture-v2"
+    },
+    {
+      "date": "2026-12-23",
+      "resource_id": "i-lab-m5-01",
+      "service": "AmazonEC2",
+      "usage_hours": 24.0,
+      "unit_rate": 0.384,
+      "cost": 9.216,
+      "currency": "USD",
+      "provenance": "synthetic-fixture-v2"
+    },
+    {
+      "date": "2026-12-24",
+      "resource_id": "i-lab-m5-01",
+      "service": "AmazonEC2",
+      "usage_hours": 24.0,
+      "unit_rate": 0.384,
+      "cost": 9.216,
+      "currency": "USD",
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-11-25",
@@ -313,7 +913,7 @@
       "unit_rate": 0.0138888889,
       "cost": 0.3333,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-11-26",
@@ -323,7 +923,7 @@
       "unit_rate": 0.0138888889,
       "cost": 0.3333,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-11-27",
@@ -333,7 +933,7 @@
       "unit_rate": 0.0138888889,
       "cost": 0.3333,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-11-28",
@@ -343,7 +943,7 @@
       "unit_rate": 0.0138888889,
       "cost": 0.3333,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-11-29",
@@ -353,7 +953,7 @@
       "unit_rate": 0.0138888889,
       "cost": 0.3333,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-11-30",
@@ -363,7 +963,7 @@
       "unit_rate": 0.0138888889,
       "cost": 0.3333,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-01",
@@ -373,7 +973,7 @@
       "unit_rate": 0.0138888889,
       "cost": 0.3333,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-02",
@@ -383,7 +983,7 @@
       "unit_rate": 0.0138888889,
       "cost": 0.3333,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-03",
@@ -393,7 +993,7 @@
       "unit_rate": 0.0138888889,
       "cost": 0.3333,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-04",
@@ -403,7 +1003,7 @@
       "unit_rate": 0.0138888889,
       "cost": 0.3333,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-05",
@@ -413,7 +1013,7 @@
       "unit_rate": 0.0138888889,
       "cost": 0.3333,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-06",
@@ -423,7 +1023,7 @@
       "unit_rate": 0.0138888889,
       "cost": 0.3333,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-07",
@@ -433,7 +1033,7 @@
       "unit_rate": 0.0138888889,
       "cost": 0.3333,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-08",
@@ -443,7 +1043,7 @@
       "unit_rate": 0.0138888889,
       "cost": 0.3333,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-09",
@@ -453,7 +1053,7 @@
       "unit_rate": 0.0138888889,
       "cost": 0.3333,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-10",
@@ -463,7 +1063,7 @@
       "unit_rate": 0.0138888889,
       "cost": 0.3333,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-11",
@@ -473,7 +1073,7 @@
       "unit_rate": 0.0138888889,
       "cost": 0.3333,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-12",
@@ -483,7 +1083,7 @@
       "unit_rate": 0.0138888889,
       "cost": 0.3333,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-13",
@@ -493,7 +1093,7 @@
       "unit_rate": 0.0138888889,
       "cost": 0.3333,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-14",
@@ -503,7 +1103,7 @@
       "unit_rate": 0.0138888889,
       "cost": 0.3333,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-15",
@@ -513,7 +1113,7 @@
       "unit_rate": 0.0138888889,
       "cost": 0.3333,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-16",
@@ -523,7 +1123,7 @@
       "unit_rate": 0.0138888889,
       "cost": 0.3333,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-17",
@@ -533,7 +1133,7 @@
       "unit_rate": 0.0138888889,
       "cost": 0.3333,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-18",
@@ -543,7 +1143,7 @@
       "unit_rate": 0.0138888889,
       "cost": 0.3333,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-19",
@@ -553,7 +1153,7 @@
       "unit_rate": 0.0138888889,
       "cost": 0.3333,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-20",
@@ -563,7 +1163,7 @@
       "unit_rate": 0.0138888889,
       "cost": 0.3333,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-21",
@@ -573,7 +1173,7 @@
       "unit_rate": 0.0138888889,
       "cost": 0.3333,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-22",
@@ -583,7 +1183,7 @@
       "unit_rate": 0.0138888889,
       "cost": 0.3333,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-23",
@@ -593,7 +1193,7 @@
       "unit_rate": 0.0138888889,
       "cost": 0.3333,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-24",
@@ -603,7 +1203,7 @@
       "unit_rate": 0.0138888889,
       "cost": 0.3333,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-11-25",
@@ -613,7 +1213,7 @@
       "unit_rate": 0.2,
       "cost": 4.8,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-11-26",
@@ -623,7 +1223,7 @@
       "unit_rate": 0.2,
       "cost": 4.8,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-11-27",
@@ -633,7 +1233,7 @@
       "unit_rate": 0.2,
       "cost": 4.8,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-11-28",
@@ -643,7 +1243,7 @@
       "unit_rate": 0.2,
       "cost": 4.8,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-11-29",
@@ -653,7 +1253,7 @@
       "unit_rate": 0.2,
       "cost": 4.8,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-11-30",
@@ -663,7 +1263,7 @@
       "unit_rate": 0.2,
       "cost": 4.8,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-01",
@@ -673,7 +1273,7 @@
       "unit_rate": 0.2,
       "cost": 4.8,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-02",
@@ -683,7 +1283,7 @@
       "unit_rate": 0.2,
       "cost": 4.8,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-03",
@@ -693,7 +1293,7 @@
       "unit_rate": 0.2,
       "cost": 4.8,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-04",
@@ -703,7 +1303,7 @@
       "unit_rate": 0.2,
       "cost": 4.8,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-05",
@@ -713,7 +1313,7 @@
       "unit_rate": 0.2,
       "cost": 4.8,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-06",
@@ -723,7 +1323,7 @@
       "unit_rate": 0.2,
       "cost": 4.8,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-07",
@@ -733,7 +1333,7 @@
       "unit_rate": 0.2,
       "cost": 4.8,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-08",
@@ -743,7 +1343,7 @@
       "unit_rate": 0.2,
       "cost": 4.8,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-09",
@@ -753,7 +1353,7 @@
       "unit_rate": 0.2,
       "cost": 4.8,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-10",
@@ -763,7 +1363,7 @@
       "unit_rate": 0.2,
       "cost": 4.8,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-11",
@@ -773,7 +1373,7 @@
       "unit_rate": 0.2,
       "cost": 4.8,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-12",
@@ -783,7 +1383,7 @@
       "unit_rate": 0.2,
       "cost": 4.8,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-13",
@@ -793,7 +1393,7 @@
       "unit_rate": 0.2,
       "cost": 4.8,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-14",
@@ -803,7 +1403,7 @@
       "unit_rate": 0.2,
       "cost": 4.8,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-15",
@@ -813,7 +1413,7 @@
       "unit_rate": 0.2,
       "cost": 4.8,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-16",
@@ -823,7 +1423,7 @@
       "unit_rate": 0.2,
       "cost": 4.8,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-17",
@@ -833,7 +1433,7 @@
       "unit_rate": 0.2,
       "cost": 4.8,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-18",
@@ -843,7 +1443,7 @@
       "unit_rate": 0.2,
       "cost": 4.8,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-19",
@@ -853,7 +1453,7 @@
       "unit_rate": 0.2,
       "cost": 4.8,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-20",
@@ -863,7 +1463,7 @@
       "unit_rate": 0.2,
       "cost": 4.8,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-21",
@@ -873,7 +1473,7 @@
       "unit_rate": 0.2,
       "cost": 4.8,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-22",
@@ -883,7 +1483,7 @@
       "unit_rate": 0.2,
       "cost": 4.8,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-23",
@@ -893,7 +1493,7 @@
       "unit_rate": 0.2,
       "cost": 4.8,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-24",
@@ -903,7 +1503,7 @@
       "unit_rate": 0.2,
       "cost": 4.8,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-11-25",
@@ -913,7 +1513,7 @@
       "unit_rate": 0.05,
       "cost": 1.2,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-11-26",
@@ -923,7 +1523,7 @@
       "unit_rate": 0.05,
       "cost": 1.2,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-11-27",
@@ -933,7 +1533,7 @@
       "unit_rate": 0.05,
       "cost": 1.2,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-11-28",
@@ -943,7 +1543,7 @@
       "unit_rate": 0.05,
       "cost": 1.2,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-11-29",
@@ -953,7 +1553,7 @@
       "unit_rate": 0.05,
       "cost": 1.2,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-11-30",
@@ -963,7 +1563,7 @@
       "unit_rate": 0.05,
       "cost": 1.2,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-01",
@@ -973,7 +1573,7 @@
       "unit_rate": 0.05,
       "cost": 1.2,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-02",
@@ -983,7 +1583,7 @@
       "unit_rate": 0.05,
       "cost": 1.2,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-03",
@@ -993,7 +1593,7 @@
       "unit_rate": 0.05,
       "cost": 1.2,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-04",
@@ -1003,7 +1603,7 @@
       "unit_rate": 0.05,
       "cost": 1.2,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-05",
@@ -1013,7 +1613,7 @@
       "unit_rate": 0.05,
       "cost": 1.2,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-06",
@@ -1023,7 +1623,7 @@
       "unit_rate": 0.05,
       "cost": 1.2,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-07",
@@ -1033,7 +1633,7 @@
       "unit_rate": 0.05,
       "cost": 1.2,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-08",
@@ -1043,7 +1643,7 @@
       "unit_rate": 0.05,
       "cost": 1.2,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-09",
@@ -1053,7 +1653,7 @@
       "unit_rate": 0.05,
       "cost": 1.2,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-10",
@@ -1063,7 +1663,7 @@
       "unit_rate": 0.05,
       "cost": 1.2,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-11",
@@ -1073,7 +1673,7 @@
       "unit_rate": 0.05,
       "cost": 1.2,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-12",
@@ -1083,7 +1683,7 @@
       "unit_rate": 0.05,
       "cost": 1.2,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-13",
@@ -1093,7 +1693,7 @@
       "unit_rate": 0.05,
       "cost": 1.2,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-14",
@@ -1103,7 +1703,7 @@
       "unit_rate": 0.05,
       "cost": 1.2,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-15",
@@ -1113,7 +1713,7 @@
       "unit_rate": 0.05,
       "cost": 1.2,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-16",
@@ -1123,7 +1723,7 @@
       "unit_rate": 0.05,
       "cost": 1.2,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-17",
@@ -1133,7 +1733,7 @@
       "unit_rate": 0.05,
       "cost": 1.2,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-18",
@@ -1143,7 +1743,7 @@
       "unit_rate": 0.05,
       "cost": 1.2,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-19",
@@ -1153,7 +1753,7 @@
       "unit_rate": 0.05,
       "cost": 1.2,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-20",
@@ -1163,7 +1763,7 @@
       "unit_rate": 0.05,
       "cost": 1.2,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-21",
@@ -1173,7 +1773,7 @@
       "unit_rate": 0.05,
       "cost": 1.2,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-22",
@@ -1183,7 +1783,7 @@
       "unit_rate": 0.05,
       "cost": 1.2,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-23",
@@ -1193,7 +1793,7 @@
       "unit_rate": 0.05,
       "cost": 1.2,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-24",
@@ -1203,7 +1803,7 @@
       "unit_rate": 0.05,
       "cost": 1.2,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-11-25",
@@ -1213,7 +1813,7 @@
       "unit_rate": 0.05,
       "cost": 1.2,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-11-26",
@@ -1223,7 +1823,7 @@
       "unit_rate": 0.05,
       "cost": 1.2,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-11-27",
@@ -1233,7 +1833,7 @@
       "unit_rate": 0.05,
       "cost": 1.2,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-11-28",
@@ -1243,7 +1843,7 @@
       "unit_rate": 0.05,
       "cost": 1.2,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-11-29",
@@ -1253,7 +1853,7 @@
       "unit_rate": 0.05,
       "cost": 1.2,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-11-30",
@@ -1263,7 +1863,7 @@
       "unit_rate": 0.05,
       "cost": 1.2,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-01",
@@ -1273,7 +1873,7 @@
       "unit_rate": 0.05,
       "cost": 1.2,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-02",
@@ -1283,7 +1883,7 @@
       "unit_rate": 0.05,
       "cost": 1.2,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-03",
@@ -1293,7 +1893,7 @@
       "unit_rate": 0.05,
       "cost": 1.2,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-04",
@@ -1303,7 +1903,7 @@
       "unit_rate": 0.05,
       "cost": 1.2,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-05",
@@ -1313,7 +1913,7 @@
       "unit_rate": 0.05,
       "cost": 1.2,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-06",
@@ -1323,7 +1923,7 @@
       "unit_rate": 0.05,
       "cost": 1.2,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-07",
@@ -1333,7 +1933,7 @@
       "unit_rate": 0.05,
       "cost": 1.2,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-08",
@@ -1343,7 +1943,7 @@
       "unit_rate": 0.05,
       "cost": 1.2,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-09",
@@ -1353,7 +1953,7 @@
       "unit_rate": 0.05,
       "cost": 1.2,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-10",
@@ -1363,7 +1963,7 @@
       "unit_rate": 0.05,
       "cost": 1.2,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-11",
@@ -1373,7 +1973,7 @@
       "unit_rate": 0.05,
       "cost": 1.2,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-12",
@@ -1383,7 +1983,7 @@
       "unit_rate": 0.05,
       "cost": 1.2,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-13",
@@ -1393,7 +1993,7 @@
       "unit_rate": 0.05,
       "cost": 1.2,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-14",
@@ -1403,7 +2003,7 @@
       "unit_rate": 0.05,
       "cost": 1.2,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-15",
@@ -1413,7 +2013,7 @@
       "unit_rate": 0.05,
       "cost": 1.2,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-16",
@@ -1423,7 +2023,7 @@
       "unit_rate": 0.05,
       "cost": 1.2,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-17",
@@ -1433,7 +2033,7 @@
       "unit_rate": 0.05,
       "cost": 1.2,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-18",
@@ -1443,7 +2043,7 @@
       "unit_rate": 0.05,
       "cost": 1.2,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-19",
@@ -1453,7 +2053,7 @@
       "unit_rate": 0.05,
       "cost": 1.2,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-20",
@@ -1463,7 +2063,7 @@
       "unit_rate": 0.05,
       "cost": 1.2,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-21",
@@ -1473,7 +2073,7 @@
       "unit_rate": 0.05,
       "cost": 1.2,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-22",
@@ -1483,7 +2083,7 @@
       "unit_rate": 0.05,
       "cost": 1.2,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-23",
@@ -1493,7 +2093,7 @@
       "unit_rate": 0.05,
       "cost": 1.2,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-24",
@@ -1503,7 +2103,7 @@
       "unit_rate": 0.05,
       "cost": 1.2,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-11-25",
@@ -1513,7 +2113,7 @@
       "unit_rate": 0.025,
       "cost": 0.6,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-11-26",
@@ -1523,7 +2123,7 @@
       "unit_rate": 0.025,
       "cost": 0.6,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-11-27",
@@ -1533,7 +2133,7 @@
       "unit_rate": 0.025,
       "cost": 0.6,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-11-28",
@@ -1543,7 +2143,7 @@
       "unit_rate": 0.025,
       "cost": 0.6,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-11-29",
@@ -1553,7 +2153,7 @@
       "unit_rate": 0.025,
       "cost": 0.6,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-11-30",
@@ -1563,7 +2163,7 @@
       "unit_rate": 0.025,
       "cost": 0.6,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-01",
@@ -1573,7 +2173,7 @@
       "unit_rate": 0.025,
       "cost": 0.6,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-02",
@@ -1583,7 +2183,7 @@
       "unit_rate": 0.025,
       "cost": 0.6,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-03",
@@ -1593,7 +2193,7 @@
       "unit_rate": 0.025,
       "cost": 0.6,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-04",
@@ -1603,7 +2203,7 @@
       "unit_rate": 0.025,
       "cost": 0.6,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-05",
@@ -1613,7 +2213,7 @@
       "unit_rate": 0.025,
       "cost": 0.6,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-06",
@@ -1623,7 +2223,7 @@
       "unit_rate": 0.025,
       "cost": 0.6,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-07",
@@ -1633,7 +2233,7 @@
       "unit_rate": 0.025,
       "cost": 0.6,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-08",
@@ -1643,7 +2243,7 @@
       "unit_rate": 0.025,
       "cost": 0.6,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-09",
@@ -1653,7 +2253,7 @@
       "unit_rate": 0.025,
       "cost": 0.6,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-10",
@@ -1663,7 +2263,7 @@
       "unit_rate": 0.025,
       "cost": 0.6,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-11",
@@ -1673,7 +2273,7 @@
       "unit_rate": 0.025,
       "cost": 0.6,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-12",
@@ -1683,7 +2283,7 @@
       "unit_rate": 0.025,
       "cost": 0.6,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-13",
@@ -1693,7 +2293,7 @@
       "unit_rate": 0.025,
       "cost": 0.6,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-14",
@@ -1703,7 +2303,7 @@
       "unit_rate": 0.025,
       "cost": 0.6,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-15",
@@ -1713,7 +2313,7 @@
       "unit_rate": 0.025,
       "cost": 0.6,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-16",
@@ -1723,7 +2323,7 @@
       "unit_rate": 0.025,
       "cost": 0.6,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-17",
@@ -1733,7 +2333,7 @@
       "unit_rate": 0.025,
       "cost": 0.6,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-18",
@@ -1743,7 +2343,7 @@
       "unit_rate": 0.025,
       "cost": 0.6,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-19",
@@ -1753,7 +2353,7 @@
       "unit_rate": 0.025,
       "cost": 0.6,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-20",
@@ -1763,7 +2363,7 @@
       "unit_rate": 0.025,
       "cost": 0.6,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-21",
@@ -1773,7 +2373,7 @@
       "unit_rate": 0.025,
       "cost": 0.6,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-22",
@@ -1783,7 +2383,7 @@
       "unit_rate": 0.025,
       "cost": 0.6,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-23",
@@ -1793,7 +2393,7 @@
       "unit_rate": 0.025,
       "cost": 0.6,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     },
     {
       "date": "2026-12-24",
@@ -1803,7 +2403,7 @@
       "unit_rate": 0.025,
       "cost": 0.6,
       "currency": "USD",
-      "provenance": "synthetic-fixture-v1"
+      "provenance": "synthetic-fixture-v2"
     }
   ]
 }

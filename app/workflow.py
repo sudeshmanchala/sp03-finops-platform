@@ -11,7 +11,7 @@ from typing import Any, Optional, TypedDict
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langgraph.graph import END, StateGraph
 
-from app.config import settings
+from app.config import required_metric_days, settings
 from app.policy_engine import evaluate_policy_deterministic
 from app.rag import create_policy_retriever
 from app.schemas import (
@@ -39,6 +39,8 @@ class WorkflowState(TypedDict, total=False):
     run_id: str
     status: str
     data_source: str
+    window_days: int
+    min_required_days: int
     aws_region: Optional[str]
     aws_access_key_id: Optional[str]
     aws_secret_access_key: Optional[str]
@@ -73,7 +75,7 @@ def billing_node(state: WorkflowState) -> WorkflowState:
     t0 = time.perf_counter()
     metrics = list(state.get("metrics", []))
     payload = get_billing_records(
-        days=30,
+        days=int(state.get("window_days", 30)),
         data_source=state.get("data_source"),
         aws_access_key_id=state.get("aws_access_key_id"),
         aws_secret_access_key=state.get("aws_secret_access_key"),
@@ -120,13 +122,14 @@ def utilization_node(state: WorkflowState) -> WorkflowState:
     metrics = list(state.get("metrics", []))
     utilization: list[dict[str, Any]] = []
     source = (state.get("data_source") or settings.data_source).lower()
+    window_days = int(state.get("window_days", 30))
     if source == "aws":
         for item in state.get("inventory", []):
             if item.get("resource_type") == "compute":
                 utilization.extend(
                     get_utilization_metrics(
                         resource_id=item["resource_id"],
-                        days=30,
+                        days=window_days,
                         data_source="aws",
                         aws_access_key_id=state.get("aws_access_key_id"),
                         aws_secret_access_key=state.get("aws_secret_access_key"),
@@ -134,7 +137,7 @@ def utilization_node(state: WorkflowState) -> WorkflowState:
                     )
                 )
     else:
-        utilization = get_utilization_metrics(days=30, data_source="fixture")
+        utilization = get_utilization_metrics(days=window_days, data_source="fixture")
     _record_metric(metrics, "utilization_agent", t0)
     return {
         "utilization": utilization,
@@ -162,6 +165,11 @@ def optimization_node(state: WorkflowState) -> WorkflowState:
     for u in state.get("utilization", []):
         util_by_id.setdefault(u["resource_id"], []).append(u)
 
+    window_days = int(state.get("window_days", 30))
+    min_days = int(state.get("min_required_days", required_metric_days(window_days)))
+    monthly_hours = 720.0
+    short_window_note = f" [Short {window_days}d window — advisory estimate]" if window_days < 30 else ""
+
     findings: list[NormalizedFinding] = []
     for rid, item in inventory_by_id.items():
         tags = item.get("tags", {})
@@ -174,7 +182,7 @@ def optimization_node(state: WorkflowState) -> WorkflowState:
 
         if item["resource_type"] == "disk":
             is_unattached = item["state"] == "available"
-            savings = round(unit_rate * total_hours, 2) if is_unattached else 0.0
+            savings = round(unit_rate * monthly_hours, 2) if (is_unattached and window_days < 30) else (round(unit_rate * total_hours, 2) if is_unattached else 0.0)
             findings.append(
                 NormalizedFinding(
                     resource_id=rid,
@@ -187,17 +195,19 @@ def optimization_node(state: WorkflowState) -> WorkflowState:
                     monthly_cost=monthly_cost,
                     projected_monthly_savings=savings,
                     currency=currency,
-                    assumptions=f"Unattached EBS volume: ${unit_rate:.4f}/hr x {total_hours:.0f} hrs = ${savings:.2f}/mo (advisory only).",
+                    assumptions=f"Unattached EBS volume: ${unit_rate:.4f}/hr x {monthly_hours if window_days < 30 else total_hours:.0f} hrs = ${savings:.2f}/mo (advisory only).{short_window_note}",
                     finding_status="unattached_disk" if is_unattached else "healthy",
                 )
             )
             continue
 
         samples = util_by_id.get(rid, [])
-        cpu_vals = [s["cpu_avg_pct"] for s in samples if s.get("cpu_avg_pct") is not None]
-        mem_vals = [s["mem_avg_pct"] for s in samples if s.get("mem_avg_pct") is not None]
+        cpu_by_day = {s["date"]: s["cpu_avg_pct"] for s in samples if s.get("cpu_avg_pct") is not None and s.get("date")}
+        mem_by_day = {s["date"]: s["mem_avg_pct"] for s in samples if s.get("mem_avg_pct") is not None and s.get("date")}
+        cpu_vals = list(cpu_by_day.values())
+        mem_vals = list(mem_by_day.values())
 
-        if len(cpu_vals) < settings.min_metric_samples or len(mem_vals) < settings.min_metric_samples:
+        if len(cpu_vals) < min_days or len(mem_vals) < min_days:
             cpu_avg = round(sum(cpu_vals) / len(cpu_vals), 2) if cpu_vals else None
             mem_avg = round(sum(mem_vals) / len(mem_vals), 2) if mem_vals else None
             findings.append(
@@ -215,8 +225,8 @@ def optimization_node(state: WorkflowState) -> WorkflowState:
                     projected_monthly_savings=0.0,
                     currency=currency,
                     assumptions=(
-                        f"Insufficient metric coverage (CPU: {len(cpu_vals)}/{settings.min_metric_samples} days, "
-                        f"Memory: {len(mem_vals)}/{settings.min_metric_samples} days required); "
+                        f"Insufficient metric coverage (CPU: {len(cpu_vals)}/{min_days} unique days, "
+                        f"Memory: {len(mem_vals)}/{min_days} unique days required for {window_days}d window); "
                         "cannot compute safe sizing savings."
                     ),
                     finding_status="insufficient_evidence",
@@ -227,7 +237,8 @@ def optimization_node(state: WorkflowState) -> WorkflowState:
         cpu_avg = round(sum(cpu_vals) / len(cpu_vals), 2)
         mem_avg = round(sum(mem_vals) / len(mem_vals), 2)
         is_idle = cpu_avg < settings.cpu_idle_threshold_pct and mem_avg < settings.mem_idle_threshold_pct
-        savings = round(unit_rate * total_hours, 2) if (is_idle and item["state"] == "running") else 0.0
+        proj_hours = monthly_hours if window_days < 30 else total_hours
+        savings = round(unit_rate * proj_hours, 2) if (is_idle and item["state"] == "running") else 0.0
 
         findings.append(
             NormalizedFinding(
@@ -243,9 +254,9 @@ def optimization_node(state: WorkflowState) -> WorkflowState:
                 monthly_cost=monthly_cost,
                 projected_monthly_savings=savings,
                 currency=currency,
-                assumptions=f"Idle compute (CPU {cpu_avg}% < {settings.cpu_idle_threshold_pct}%, Mem {mem_avg}% < {settings.mem_idle_threshold_pct}%): ${unit_rate:.4f}/hr x {total_hours:.0f} hrs = ${savings:.2f}/mo."
+                assumptions=f"Idle compute ({window_days}d window, CPU {cpu_avg}% < {settings.cpu_idle_threshold_pct}%, Mem {mem_avg}% < {settings.mem_idle_threshold_pct}%): ${unit_rate:.4f}/hr x {proj_hours:.0f} hrs = ${savings:.2f}/mo.{short_window_note}"
                 if is_idle
-                else "Within normal utilization thresholds.",
+                else f"Within normal utilization thresholds ({window_days}d window).",
                 finding_status="idle_compute" if is_idle else "healthy",
             )
         )
@@ -363,11 +374,15 @@ class FinOpsService:
         run_id = f"run-{uuid.uuid4().hex[:10]}"
         now = utc_now_iso()
         data_source = request.data_source if request else settings.data_source
+        window_days = int(request.window_days) if request else 30
+        min_days = required_metric_days(window_days)
         aws_cfg = request.aws if request and request.aws else None
         initial_state: WorkflowState = {
             "run_id": run_id,
             "status": RunStatus.RECEIVED.value,
             "data_source": data_source,
+            "window_days": window_days,
+            "min_required_days": min_days,
             "aws_region": aws_cfg.region if aws_cfg else None,
             "aws_access_key_id": aws_cfg.access_key_id if aws_cfg else None,
             "aws_secret_access_key": aws_cfg.secret_access_key if aws_cfg else None,
@@ -420,6 +435,8 @@ class FinOpsService:
             run_id=run_id,
             status=RunStatus(result["status"]),
             data_source=data_source,
+            window_days=window_days,
+            min_required_days=min_days,
             snapshot_date=result["billing_payload"]["snapshot_date"],
             currency=result["billing_payload"]["currency"],
             total_30d_cost=result["total_30d_cost"],

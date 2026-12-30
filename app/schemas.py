@@ -102,6 +102,7 @@ class AwsSessionOverride(BaseModel):
 
 class RunRequest(BaseModel):
     data_source: Literal["fixture", "aws"] = "fixture"
+    window_days: Literal[1, 7, 15, 30] = 30
     aws: Optional[AwsSessionOverride] = None
 
 
@@ -109,6 +110,8 @@ class RunReport(BaseModel):
     run_id: str
     status: RunStatus
     data_source: str = "fixture"
+    window_days: int = 30
+    min_required_days: int = 27
     snapshot_date: str
     currency: str
     total_30d_cost: float

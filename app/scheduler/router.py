@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from datetime import date, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Callable, Literal, Optional
 
@@ -78,7 +78,7 @@ def _fetch_live_hourly_profile(
     region_name: Optional[str],
 ) -> list[Optional[float]]:
     cw = _readonly_session(access_key_id, secret_access_key, region_name).client("cloudwatch")
-    end_dt = date.today()
+    end_dt = datetime.now(timezone.utc)
     start_dt = end_dt - timedelta(days=window_days)
     resp = cw.get_metric_statistics(
         Namespace="AWS/EC2",

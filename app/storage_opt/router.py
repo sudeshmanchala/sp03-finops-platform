@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Callable, Optional
 
@@ -21,7 +21,7 @@ def _fetch_volume_iops_metrics(cw_client, volume_id: str, window_days: int) -> t
 
     Returns (max_observed_iops, avg_daily_ops).
     """
-    end_dt = date.today()
+    end_dt = datetime.now(timezone.utc)
     start_dt = end_dt - timedelta(days=max(1, window_days))
     period = 3600
     ops_by_ts: dict[str, float] = {}

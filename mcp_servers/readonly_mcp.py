@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from typing import Any, Optional
 
 import boto3
@@ -74,7 +74,7 @@ def get_billing_records(
     source = (data_source or settings.data_source).lower()
     if source == "aws":
         ce = _readonly_session(aws_access_key_id, aws_secret_access_key, region_name).client("ce")
-        end_dt = date.today()
+        end_dt = datetime.now(timezone.utc)
         start_dt = end_dt - timedelta(days=days)
         resp = ce.get_cost_and_usage(
             TimePeriod={"Start": start_dt.isoformat(), "End": end_dt.isoformat()},
@@ -192,7 +192,7 @@ def get_utilization_metrics(
     source = (data_source or settings.data_source).lower()
     if source == "aws" and resource_id:
         cw = _readonly_session(aws_access_key_id, aws_secret_access_key, region_name).client("cloudwatch")
-        end_dt = date.today()
+        end_dt = datetime.now(timezone.utc)
         start_dt = end_dt - timedelta(days=days)
         cpu_resp = cw.get_metric_statistics(
             Namespace="AWS/EC2",

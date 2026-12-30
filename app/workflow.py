@@ -377,6 +377,7 @@ class FinOpsService:
     def __init__(self, store=None) -> None:
         self.store = store or create_state_store()
         self.graph = build_investigation_graph()
+        self._ephemeral_aws: dict[str, dict[str, Optional[str]]] = {}
 
     def start_run(self, actor: str = "manager", request: Optional[RunRequest] = None) -> RunReport:
         run_id = f"run-{uuid.uuid4().hex[:10]}"
@@ -385,6 +386,12 @@ class FinOpsService:
         window_days = int(request.window_days) if request else 30
         min_days = required_metric_days(window_days)
         aws_cfg = request.aws if request and request.aws else None
+        if data_source == "aws" and aws_cfg and aws_cfg.access_key_id and aws_cfg.secret_access_key:
+            self._ephemeral_aws[run_id] = {
+                "access_key_id": aws_cfg.access_key_id,
+                "secret_access_key": aws_cfg.secret_access_key,
+                "region": aws_cfg.region,
+            }
         initial_state: WorkflowState = {
             "run_id": run_id,
             "status": RunStatus.RECEIVED.value,
@@ -605,15 +612,31 @@ class FinOpsService:
 
         t0 = time.perf_counter()
         run_source = report.data_source or settings.data_source
+        eph = self._ephemeral_aws.pop(run_id, {}) if run_source == "aws" else {}
         try:
-            before_state = get_instance_status(req.target_resource_id, data_source=run_source)
+            before_state = get_instance_status(
+                req.target_resource_id,
+                data_source=run_source,
+                aws_access_key_id=eph.get("access_key_id"),
+                aws_secret_access_key=eph.get("secret_access_key"),
+                region_name=eph.get("region"),
+            )
             # stop_sandbox_instance re-reads authoritative tags, state, and DB approval record just before stopping
             exec_res = stop_sandbox_instance(
                 resource_id=req.target_resource_id,
                 approval_id=req.idempotency_key,
                 data_source=run_source,
+                aws_access_key_id=eph.get("access_key_id"),
+                aws_secret_access_key=eph.get("secret_access_key"),
+                region_name=eph.get("region"),
             )
-            after_state = get_instance_status(req.target_resource_id, data_source=run_source)
+            after_state = get_instance_status(
+                req.target_resource_id,
+                data_source=run_source,
+                aws_access_key_id=eph.get("access_key_id"),
+                aws_secret_access_key=eph.get("secret_access_key"),
+                region_name=eph.get("region"),
+            )
         except Exception as exc:
             report.status = RunStatus.ESCALATED
             report.updated_at_utc = utc_now_iso()

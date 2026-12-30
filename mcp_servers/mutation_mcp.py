@@ -16,11 +16,15 @@ from mcp_servers.readonly_mcp import lookup_live_resource
 mcp = FastMCP("sp03-mutation-mcp")
 
 
-def _mutation_session() -> boto3.Session:
+def _mutation_session(
+    aws_access_key_id: Optional[str] = None,
+    aws_secret_access_key: Optional[str] = None,
+    region_name: Optional[str] = None,
+) -> boto3.Session:
     return boto3.Session(
-        aws_access_key_id=settings.aws_mutation_access_key_id or None,
-        aws_secret_access_key=settings.aws_mutation_secret_access_key or None,
-        region_name=settings.aws_region,
+        aws_access_key_id=(settings.aws_mutation_access_key_id or aws_access_key_id or None),
+        aws_secret_access_key=(settings.aws_mutation_secret_access_key or aws_secret_access_key or None),
+        region_name=(region_name or settings.aws_region),
     )
 
 
@@ -81,7 +85,7 @@ def stop_sandbox_instance(
         raise ValueError(f"Mutation skipped: resource {resource_id} is currently '{target.get('state')}', not 'running'.")
 
     if source == "aws":
-        ec2 = _mutation_session().client("ec2")
+        ec2 = _mutation_session(aws_access_key_id, aws_secret_access_key, region_name).client("ec2")
         resp = ec2.stop_instances(InstanceIds=[resource_id])
         current = resp["StoppingInstances"][0]["CurrentState"]["Name"]
         return {"resource_id": resource_id, "action": "stop_instance", "new_state": current}

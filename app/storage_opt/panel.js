@@ -23,6 +23,8 @@
     if (status === "unattached_delete") return '<span class="chip chip-red"><span class="chip-dot"></span>unattached</span>';
     if (status === "gp2_to_gp3") return '<span class="chip chip-green"><span class="chip-dot"></span>gp2 -&gt; gp3</span>';
     if (status === "gp2_to_gp3_review") return '<span class="chip chip-blue"><span class="chip-dot"></span>gp2 -&gt; gp3 (prod)</span>';
+    if (status === "io_to_gp3" || status === "io_to_gp3_review") return '<span class="chip chip-green"><span class="chip-dot"></span>io -&gt; gp3</span>';
+    if (status === "st1_to_sc1") return '<span class="chip chip-green"><span class="chip-dot"></span>st1 -&gt; sc1</span>';
     if (status === "missing_owner") return '<span class="chip chip-amber"><span class="chip-dot"></span>missing_owner</span>';
     if (status === "optimal") return '<span class="chip chip-green"><span class="chip-dot"></span>optimal</span>';
     return '<span class="chip chip-amber"><span class="chip-dot"></span>' + esc(status) + "</span>";

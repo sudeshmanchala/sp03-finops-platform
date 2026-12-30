@@ -15,7 +15,7 @@ def test_storage_opt_detects_unattached_and_gp2_savings():
 
     assert report["label"] == "Projected, advice only"
     assert report["advice_only"] is True
-    assert report["summary"]["total_volumes"] == 6
+    assert report["summary"]["total_volumes"] == 8
 
     by_id = {v["volume_id"]: v for v in report["volumes"]}
     assert by_id["vol-lab-unattached-01"]["status"] == "unattached_delete"
@@ -34,8 +34,14 @@ def test_storage_opt_detects_unattached_and_gp2_savings():
     assert by_id["vol-unowned-gp2-01"]["status"] == "missing_owner"
     assert by_id["vol-unowned-gp2-01"]["projected_monthly_saving"] == 0.0
 
-    # Total projected saving: $8 + $10 + $20 + $20 = $58.00/mo
-    assert report["summary"]["total_projected_monthly_saving"] == 58.0
+    assert by_id["vol-lab-io1-low-iops"]["status"] == "io_to_gp3"
+    assert by_id["vol-lab-io1-low-iops"]["projected_monthly_saving"] == 9.0
+
+    assert by_id["vol-lab-st1-cold"]["status"] == "st1_to_sc1"
+    assert by_id["vol-lab-st1-cold"]["projected_monthly_saving"] == 30.0
+
+    # Total projected saving: $8 + $10 + $20 + $20 + $9 + $30 = $97.00/mo
+    assert report["summary"]["total_projected_monthly_saving"] == 97.0
 
 
 def test_storage_opt_api_auth_and_panel_js():
@@ -44,7 +50,7 @@ def test_storage_opt_api_auth_and_panel_js():
     assert client.get("/storage-opt").status_code == 401
     ok = client.get("/storage-opt", headers={"X-API-Key": settings.api_key_manager})
     assert ok.status_code == 200
-    assert ok.json()["summary"]["total_projected_monthly_saving"] == 58.0
+    assert ok.json()["summary"]["total_projected_monthly_saving"] == 97.0
 
     panel = client.get("/storage-opt/panel.js")
     assert panel.status_code == 200

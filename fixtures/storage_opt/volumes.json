@@ -61,6 +61,29 @@
       "age_days": 60,
       "encrypted": false,
       "tags": { "env": "lab" }
+    },
+    {
+      "volume_id": "vol-lab-io1-low-iops",
+      "volume_type": "io1",
+      "size_gb": 200,
+      "provisioned_iops": 6000,
+      "max_observed_iops": 1800,
+      "state": "in-use",
+      "attached_instance_id": "i-lab-m5-01",
+      "age_days": 95,
+      "encrypted": true,
+      "tags": { "env": "lab", "owner": "team-beta", "service": "analytics-db" }
+    },
+    {
+      "volume_id": "vol-lab-st1-cold",
+      "volume_type": "st1",
+      "size_gb": 1000,
+      "avg_daily_ops": 120,
+      "state": "in-use",
+      "attached_instance_id": "i-lab-oversized-01",
+      "age_days": 150,
+      "encrypted": true,
+      "tags": { "env": "lab", "owner": "team-alpha", "service": "archive-logs" }
     }
   ]
 }

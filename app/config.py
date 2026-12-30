@@ -41,6 +41,13 @@ class Settings(BaseSettings):
     api_key_manager: str = "dev-manager-key"
     api_key_approver: str = "dev-approver-key"
 
+    # Optional SMTP notification settings (if empty, notify-manager runs in safe dry-run mode)
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: str = ""
+    manager_email: str = ""
+
     # Paths
     fixtures_dir: Path = BASE_DIR / "fixtures"
     policies_dir: Path = BASE_DIR / "policies"

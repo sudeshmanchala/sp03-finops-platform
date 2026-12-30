@@ -1,19 +1,38 @@
-"""FastAPI router for the SP-03 EC2 Schedule Advisor (fixture + live AWS CloudWatch hourly)."""
+"""FastAPI router for the SP-03 EC2 Schedule Advisor, saved decisions, and manager email."""
 
 from __future__ import annotations
 
 from datetime import date, timedelta
 from pathlib import Path
-from typing import Callable, Optional
+from typing import Callable, Literal, Optional
 
-from fastapi import APIRouter, Body, Depends
+from fastapi import APIRouter, Body, Depends, HTTPException, Query
 from fastapi.responses import Response
+from pydantic import BaseModel
 
+from app.config import settings
 from app.scheduler.engine import analyze_schedules, load_fixture_profiles
+from app.scheduler.notifier import send_manager_notification
+from app.scheduler.store import ScheduleDecisionStore
 from app.schemas import RunRequest
 from mcp_servers.readonly_mcp import _readonly_session, get_inventory_resources
 
 PANEL_JS_PATH = Path(__file__).parent / "panel.js"
+
+
+class ScheduleDecisionRequest(BaseModel):
+    instance_id: str
+    decision: Literal["plan", "keep"]
+    instance_type: str = "unknown"
+    env: Optional[str] = None
+    owner: Optional[str] = None
+    active_window: str = "—"
+    off_window: str = "—"
+    projected_monthly_saving: float = 0.0
+
+
+class NotifyManagerRequest(BaseModel):
+    recipient: Optional[str] = None
 
 
 def _fetch_live_hourly_profile(
@@ -74,6 +93,7 @@ def _run_schedule_analysis(req: Optional[RunRequest] = None) -> dict:
 
 def build_router(require_manager: Callable) -> APIRouter:
     router = APIRouter(tags=["scheduler"])
+    store = ScheduleDecisionStore()
 
     @router.get("/scheduler")
     def get_scheduler(_: str = Depends(require_manager)) -> dict:
@@ -85,6 +105,50 @@ def build_router(require_manager: Callable) -> APIRouter:
         _: str = Depends(require_manager),
     ) -> dict:
         return _run_schedule_analysis(req)
+
+    @router.get("/scheduler/decisions")
+    def list_decisions(
+        decision: Optional[str] = Query(default=None),
+        _: str = Depends(require_manager),
+    ) -> dict:
+        items = store.list_all(decision=decision)
+        planned = [i for i in items if i["decision"] == "plan"]
+        return {
+            "count": len(items),
+            "planned_count": len(planned),
+            "total_planned_monthly_saving": round(sum(float(i["projected_monthly_saving"]) for i in planned), 2),
+            "decisions": items,
+        }
+
+    @router.post("/scheduler/decisions")
+    def save_decision(
+        req: ScheduleDecisionRequest,
+        actor: str = Depends(require_manager),
+    ) -> dict:
+        # Defense in depth: never allow scheduling protected production resources
+        if req.decision == "plan" and str(req.env or "").lower() == "prod":
+            raise HTTPException(status_code=403, detail="Production instances cannot be scheduled for off-hours stop.")
+        payload = req.model_dump()
+        payload["decided_by"] = actor
+        return store.upsert(payload)
+
+    @router.delete("/scheduler/decisions/{instance_id}")
+    def delete_decision(instance_id: str, _: str = Depends(require_manager)) -> dict:
+        removed = store.delete(instance_id)
+        if not removed:
+            raise HTTPException(status_code=404, detail=f"No saved decision for {instance_id}")
+        return {"deleted": True, "instance_id": instance_id}
+
+    @router.post("/scheduler/notify-manager")
+    def notify_manager(
+        req: NotifyManagerRequest | None = Body(default=None),
+        actor: str = Depends(require_manager),
+    ) -> dict:
+        planned = store.list_all(decision="plan")
+        if not planned:
+            raise HTTPException(status_code=400, detail="No EC2 instances are currently scheduled (Plan Schedule).")
+        recipient = ((req.recipient if req else None) or settings.manager_email or "").strip()
+        return send_manager_notification(planned=planned, recipient=recipient, requested_by=actor)
 
     @router.get("/scheduler/panel.js")
     def get_panel_js() -> Response:

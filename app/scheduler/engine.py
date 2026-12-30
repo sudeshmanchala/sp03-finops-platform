@@ -22,6 +22,8 @@ DAYS_PER_MONTH = 30.0
 def _format_window(hours: list[int]) -> str:
     if not hours:
         return "None"
+    if len(hours) == 24:
+        return "00:00–24:00 UTC"
     start = min(hours)
     end = (max(hours) + 1) % 24
     return f"{start:02d}:00–{end:02d}:00 UTC"

@@ -1,11 +1,12 @@
-/* SP-03 EC2 Schedule Advisor UI — adds sidebar link + 24-hour activity heatmap.
- * Holds NO data: fetches from POST /scheduler on explicit button click and caches result.
+/* SP-03 EC2 Schedule Advisor UI — persistent decisions, Scheduled (N) view, & Manager Email.
+ * Holds NO fixture data: persists Plan Schedule / Keep 24/7 via /scheduler/decisions.
  * Escapes every displayed value to prevent XSS from untrusted metadata.
  */
 (function () {
   "use strict";
 
-  const choices = {};
+  let choices = {};
+  let savedList = [];
   let lastData = null;
   let lastSource = "";
 
@@ -39,12 +40,13 @@
       ".sc-heatmap{display:flex;gap:2px;align-items:center;margin-top:4px;}",
       ".sc-cell{width:8px;height:18px;border-radius:2px;background:#e4e7ec;}",
       ".sc-cell.active{background:#067647;}",
-      ".sc-cell.med{background:#175cd3;}",
       ".sc-axis{display:flex;justify-content:space-between;width:238px;font-size:0.65rem;color:#667085;font-family:var(--font-mono,monospace);margin-top:2px;}",
       ".sc-choice-btn{padding:4px 9px;font-size:0.74rem;font-weight:600;border-radius:6px;border:1px solid #d0d5dd;",
-      "background:#fff;color:#344054;cursor:pointer;margin-right:4px;}",
+      "background:#fff;color:#344054;cursor:pointer;margin-right:4px;margin-bottom:3px;}",
       ".sc-choice-btn.picked-yes{background:#ecfdf3;border-color:#067647;color:#067647;}",
       ".sc-choice-btn.picked-no{background:#fef3f2;border-color:#b42318;color:#b42318;}",
+      ".sc-notify-box{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px;}",
+      ".sc-notify-box input{max-width:300px;height:34px;}",
     ].join("");
     document.head.appendChild(style);
   }
@@ -62,6 +64,138 @@
     });
   }
 
+  async function refreshDecisions() {
+    const key = getApiKey();
+    if (!key) return;
+    try {
+      const res = await fetch("/scheduler/decisions", { headers: { "X-API-Key": key } });
+      if (!res.ok) return;
+      const data = await res.json();
+      savedList = data.decisions || [];
+      choices = {};
+      savedList.forEach(function (d) { choices[d.instance_id] = d.decision; });
+      const btn = document.getElementById("sc-scheduled-btn");
+      if (btn) btn.textContent = "Scheduled (" + (data.planned_count || 0) + ")";
+    } catch (_) {
+      // ignore transient errors
+    }
+  }
+
+  async function saveDecision(row, decision, container, data) {
+    const key = getApiKey();
+    const res = await fetch("/scheduler/decisions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-API-Key": key },
+      body: JSON.stringify({
+        instance_id: row.instance_id,
+        decision: decision,
+        instance_type: row.instance_type,
+        env: row.env,
+        owner: row.owner,
+        active_window: row.active_window,
+        off_window: row.off_window,
+        projected_monthly_saving: row.projected_monthly_saving
+      })
+    });
+    if (!res.ok) {
+      alert("Could not save decision: " + (await res.text()));
+      return;
+    }
+    await refreshDecisions();
+    renderReport(data, container);
+  }
+
+  async function removeDecision(instanceId) {
+    const key = getApiKey();
+    await fetch("/scheduler/decisions/" + encodeURIComponent(instanceId), {
+      method: "DELETE",
+      headers: { "X-API-Key": key }
+    });
+    await refreshDecisions();
+    renderScheduledView();
+  }
+
+  async function notifyManager() {
+    const emailEl = document.getElementById("sc-manager-email");
+    const statusEl = document.getElementById("sc-notify-result");
+    const recipient = emailEl ? emailEl.value.trim() : "";
+    if (statusEl) statusEl.innerHTML = '<span class="muted">Sending notification…</span>';
+
+    const res = await fetch("/scheduler/notify-manager", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-API-Key": getApiKey() },
+      body: JSON.stringify({ recipient: recipient || null })
+    });
+    const out = await res.json();
+    if (!res.ok) {
+      if (statusEl) statusEl.innerHTML = '<div class="callout callout-red">' + esc(out.detail || "Failed") + "</div>";
+      return;
+    }
+    const cls = out.sent ? "callout-green" : "callout-amber";
+    if (statusEl) {
+      statusEl.innerHTML =
+        '<div class="callout ' + cls + '" style="flex-direction:column;align-items:flex-start;">' +
+        "<div><strong>" + esc(out.sent ? "Email sent!" : "Dry-run preview (SMTP not set in .env)") + "</strong> — " + esc(out.note) + "</div>" +
+        '<div style="font-size:0.78rem;"><strong>To:</strong> ' + esc(out.recipient) + " · <strong>Subject:</strong> " + esc(out.subject) + "</div>" +
+        '<pre class="audit-log" style="width:100%;margin-top:6px;">' + esc(out.body) + "</pre>" +
+        "</div>";
+    }
+  }
+
+  function renderScheduledView() {
+    const body = document.getElementById("sc-body");
+    const planned = savedList.filter(function (d) { return d.decision === "plan"; });
+    const kept = savedList.filter(function (d) { return d.decision === "keep"; });
+    const totalSaving = planned.reduce(function (s, r) { return s + Number(r.projected_monthly_saving || 0); }, 0);
+
+    const buildRows = function (items) {
+      if (!items.length) return '<tr><td colspan="6" class="muted" style="text-align:center;padding:18px;">None saved yet.</td></tr>';
+      return items.map(function (r) {
+        return (
+          "<tr>" +
+          '<td class="mono"><strong>' + esc(r.instance_id) + "</strong><br><span class='muted' style='font-size:0.74rem;'>" + esc(r.instance_type) + " · env=" + esc(r.env || "missing") + "</span></td>" +
+          '<td class="mono" style="font-size:0.78rem;">' + esc(r.active_window) + "</td>" +
+          '<td class="mono" style="font-size:0.78rem;"><strong>' + esc(r.off_window) + "</strong></td>" +
+          '<td class="num"><strong>' + esc(money(r.projected_monthly_saving)) + "</strong></td>" +
+          '<td style="font-size:0.76rem;">' + esc(r.decided_by) + "<br><span class='muted mono'>" + esc(r.decided_at_utc) + "</span></td>" +
+          '<td><button type="button" class="btn btn-secondary btn-sm sc-del-btn" data-id="' + esc(r.instance_id) + '">Remove</button></td>' +
+          "</tr>"
+        );
+      }).join("");
+    };
+
+    body.innerHTML =
+      '<div class="surface kpi-strip">' +
+      '<div class="kpi-cell"><div class="kpi-label">Scheduled (Plan Schedule)</div><div class="kpi-value num" style="color:#067647;">' + esc(planned.length) + "</div></div>" +
+      '<div class="kpi-cell"><div class="kpi-label">Kept 24/7</div><div class="kpi-value num" style="color:#475467;">' + esc(kept.length) + "</div></div>" +
+      '<div class="kpi-cell"><div class="kpi-label">Total planned saving</div><div class="kpi-value num" style="color:#175cd3;">' + esc(money(totalSaving)) + "/mo</div></div>" +
+      '<div class="kpi-cell"><div class="kpi-label">Persistence</div><div class="kpi-value" style="font-size:1.05rem;margin-top:10px;">PostgreSQL / DB</div></div>' +
+      "</div>" +
+      '<div class="surface" style="padding:16px 20px;margin-bottom:16px;">' +
+      '<div style="font-weight:600;margin-bottom:4px;">Notify Manager (Email)</div>' +
+      '<div class="muted" style="font-size:0.82rem;">Sends the list of scheduled EC2 instances and stop windows. Runs in safe dry-run preview if SMTP is not set in <code>.env</code>.</div>' +
+      '<div class="sc-notify-box">' +
+      '<input id="sc-manager-email" type="text" placeholder="manager@company.com (optional if set in .env)" />' +
+      '<button type="button" class="btn btn-primary btn-sm" id="sc-send-mail">Send Email to Manager</button>' +
+      "</div>" +
+      '<div id="sc-notify-result" style="margin-top:10px;"></div>' +
+      "</div>" +
+      '<div class="surface" style="overflow-x:auto;margin-bottom:16px;"><div class="inspector-head"><h2>Scheduled for Off-Hours Stop (' + esc(planned.length) + ")</h2></div>" +
+      "<table><thead><tr><th>Instance</th><th>Active Window</th><th>Stop Window</th><th>Projected Saving</th><th>Saved By</th><th></th></tr></thead><tbody>" +
+      buildRows(planned) + "</tbody></table></div>" +
+      '<div class="surface" style="overflow-x:auto;"><div class="inspector-head"><h2>Kept 24/7 (' + esc(kept.length) + ")</h2></div>" +
+      "<table><thead><tr><th>Instance</th><th>Active Window</th><th>Stop Window</th><th>Projected Saving</th><th>Saved By</th><th></th></tr></thead><tbody>" +
+      buildRows(kept) + "</tbody></table></div>";
+
+    const sendBtn = document.getElementById("sc-send-mail");
+    if (sendBtn) sendBtn.addEventListener("click", notifyManager);
+    body.querySelectorAll(".sc-del-btn").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        removeDecision(btn.getAttribute("data-id"));
+      });
+    });
+  }
+
   function renderHeatmap(hourly, threshold) {
     if (!hourly || hourly.length !== 24) return '<span class="muted" style="font-size:0.76rem;">No 24h data</span>';
     const cells = hourly.map(function (cpu, h) {
@@ -74,6 +208,9 @@
   function renderReport(data, container) {
     const counts = (data.summary && data.summary.counts) || {};
     const threshold = data.threshold_cpu_pct || 10;
+    const byId = {};
+    (data.instances || []).forEach(function (r) { byId[r.instance_id] = r; });
+
     const rows = (data.instances || []).map(function (r) {
       let actionCell = '<span class="muted" style="font-size:0.76rem;">No schedule</span>';
       if (r.status === "schedule_recommended") {
@@ -109,7 +246,7 @@
       "</div>" +
       '<div class="surface" style="margin-bottom:14px;padding:12px 16px;font-size:0.82rem;color:#475467;">' +
       "<strong>" + esc(data.label) + "</strong> — Green bars = active hours (CPU ≥ " + esc(threshold) + "%), gray bars = idle off-hours. " +
-      "Hover any hour bar to inspect average CPU % (UTC)." +
+      "Selections are saved to PostgreSQL and appear under <strong>Scheduled</strong> above." +
       "</div>" +
       '<div class="surface" style="overflow-x:auto;"><table><thead><tr>' +
       "<th>Instance</th><th>24-Hour Activity (UTC)</th><th>Window</th><th>Status</th><th>Cost (24/7 / Sched)</th><th>Saving</th><th>Your Choice</th>" +
@@ -118,8 +255,8 @@
     container.querySelectorAll(".sc-choice-btn").forEach(function (btn) {
       btn.addEventListener("click", function () {
         const iid = btn.closest(".sc-choices").getAttribute("data-id");
-        choices[iid] = btn.getAttribute("data-choice");
-        renderReport(data, container);
+        const row = byId[iid];
+        if (row) saveDecision(row, btn.getAttribute("data-choice"), container, data);
       });
     });
   }
@@ -147,6 +284,7 @@
     }
 
     try {
+      await refreshDecisions();
       const res = await fetch("/scheduler", {
         method: "POST",
         headers: { "Content-Type": "application/json", "X-API-Key": key },
@@ -170,13 +308,19 @@
     }
   }
 
-  function openScheduler() {
+  async function openScheduledList() {
+    await refreshDecisions();
+    renderScheduledView();
+  }
+
+  async function openScheduler() {
     const rsScreen = document.getElementById("rs-screen");
     if (rsScreen) rsScreen.classList.remove("open");
     setNavActive("sc-nav-scheduler");
     const screen = document.getElementById("sc-screen");
     const body = document.getElementById("sc-body");
     screen.classList.add("open");
+    await refreshDecisions();
     const src = (typeof selectedSource === "string" && selectedSource) ? selectedSource : "fixture";
     const windowDays = Number((document.getElementById("windowDaysSelect") || {}).value || 30);
     const cacheKey = src + ":" + windowDays;
@@ -185,7 +329,7 @@
     } else {
       body.innerHTML =
         '<div class="surface empty-panel">' +
-        'Click <strong>▶ Run Schedule Analysis</strong> above to detect active vs. off-hours windows for all EC2 instances (<strong>' + esc(src) + ", " + esc(windowDays) + "d window</strong>)." +
+        'Click <strong>▶ Run Schedule Analysis</strong> above to detect active vs. off-hours windows (<strong>' + esc(src) + ", " + esc(windowDays) + "d window</strong>)." +
         "</div>";
     }
   }
@@ -227,6 +371,7 @@
       '<div class="brand"><span>EC2 Schedule Advisor</span><span class="chip chip-blue">Projected, advice only</span></div>' +
       '<div style="display:flex;gap:8px;align-items:center;">' +
       '<button type="button" class="btn btn-primary btn-sm" id="sc-run">▶ Run Schedule Analysis</button>' +
+      '<button type="button" class="btn btn-secondary btn-sm" id="sc-scheduled-btn">Scheduled (0)</button>' +
       '<button type="button" class="btn btn-secondary btn-sm" id="sc-close">← Back to Pipeline</button>' +
       "</div>" +
       "</div>" +
@@ -234,6 +379,7 @@
     document.body.appendChild(screen);
 
     document.getElementById("sc-run").addEventListener("click", runScheduler);
+    document.getElementById("sc-scheduled-btn").addEventListener("click", openScheduledList);
     document.getElementById("sc-close").addEventListener("click", closeScheduler);
   }
 

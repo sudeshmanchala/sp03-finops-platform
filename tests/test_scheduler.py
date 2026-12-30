@@ -55,3 +55,61 @@ def test_scheduler_api_auth_and_panel_js():
     panel = client.get("/scheduler/panel.js")
     assert panel.status_code == 200
     assert "esc(" in panel.text
+
+
+def test_scheduler_decisions_persistence_and_notify_dry_run(tmp_path, monkeypatch):
+    monkeypatch.setattr(settings, "storage_backend", "sqlite")
+    monkeypatch.setattr(settings, "sqlite_path", str(tmp_path / "sched.db"))
+    monkeypatch.setattr(settings, "smtp_host", "")
+
+    from app.scheduler.router import build_router
+    from fastapi import FastAPI
+    from app.main import require_manager
+
+    test_app = FastAPI()
+    test_app.include_router(build_router(require_manager))
+    client = TestClient(test_app)
+    hdr = {"X-API-Key": settings.api_key_manager}
+
+    # Saving a prod instance must be rejected
+    bad = client.post(
+        "/scheduler/decisions",
+        json={"instance_id": "i-prod-critical-01", "decision": "plan", "env": "prod"},
+        headers=hdr,
+    )
+    assert bad.status_code == 403
+
+    # Save a lab instance to Plan Schedule
+    ok = client.post(
+        "/scheduler/decisions",
+        json={
+            "instance_id": "i-lab-oversized-01",
+            "decision": "plan",
+            "instance_type": "t3.large",
+            "env": "lab",
+            "owner": "team-alpha",
+            "active_window": "09:00–17:00 UTC",
+            "off_window": "17:00–09:00 UTC",
+            "projected_monthly_saving": 48.0,
+        },
+        headers=hdr,
+    )
+    assert ok.status_code == 200
+    assert ok.json()["decided_by"] == "manager"
+
+    listed = client.get("/scheduler/decisions", headers=hdr).json()
+    assert listed["planned_count"] == 1
+    assert listed["total_planned_monthly_saving"] == 48.0
+
+    # Dry-run manager email notification
+    mail = client.post("/scheduler/notify-manager", json={"recipient": "manager@example.com"}, headers=hdr)
+    assert mail.status_code == 200
+    mdata = mail.json()
+    assert mdata["mode"] == "dry_run"
+    assert mdata["sent"] is False
+    assert "i-lab-oversized-01" in mdata["body"]
+    assert "$48.00/mo" in mdata["body"]
+
+    # Delete saved decision
+    assert client.delete("/scheduler/decisions/i-lab-oversized-01", headers=hdr).status_code == 200
+    assert client.get("/scheduler/decisions", headers=hdr).json()["planned_count"] == 0

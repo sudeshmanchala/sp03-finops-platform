@@ -17,6 +17,7 @@ from app.scheduler.reminder import reminder_loop
 from app.scheduler.router import build_router as build_scheduler_router
 from app.scheduler.store import ScheduleDecisionStore
 from app.storage_opt.router import build_router as build_storage_opt_router
+from app.waste_scan.router import build_router as build_waste_scan_router
 from app.schemas import ApprovalRequest, AuditEvent, RunReport, RunRequest
 from app.storage import create_state_store
 from app.workflow import FinOpsService
@@ -128,3 +129,4 @@ app.include_router(build_auth_router(_auth_store))
 app.include_router(build_router(require_manager))
 app.include_router(build_scheduler_router(require_manager, auth_store=_auth_store))
 app.include_router(build_storage_opt_router(require_manager))
+app.include_router(build_waste_scan_router(require_manager))

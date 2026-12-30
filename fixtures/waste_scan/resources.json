@@ -1,0 +1,66 @@
+{
+  "provenance": "synthetic-waste-scan-v1",
+  "note": "Synthetic AWS waste resources (Elastic IPs, EBS Snapshots, Load Balancers, RDS) for SP-03 demo.",
+  "elastic_ips": [
+    {
+      "resource_id": "eipalloc-lab-unused-01",
+      "public_ip": "198.51.100.12",
+      "associated": false,
+      "tags": { "env": "lab", "owner": "team-alpha" }
+    },
+    {
+      "resource_id": "eipalloc-prod-inuse-01",
+      "public_ip": "203.0.113.45",
+      "associated": true,
+      "tags": { "env": "prod", "owner": "payments-team", "protected": "true" }
+    }
+  ],
+  "snapshots": [
+    {
+      "resource_id": "snap-lab-old-01",
+      "size_gb": 200,
+      "age_days": 145,
+      "tags": { "env": "lab", "owner": "team-beta" }
+    },
+    {
+      "resource_id": "snap-prod-old-01",
+      "size_gb": 500,
+      "age_days": 180,
+      "tags": { "env": "prod", "owner": "payments-team", "protected": "true" }
+    }
+  ],
+  "load_balancers": [
+    {
+      "resource_id": "alb-lab-empty-01",
+      "lb_type": "application",
+      "target_count": 0,
+      "tags": { "env": "lab", "owner": "team-alpha" }
+    },
+    {
+      "resource_id": "alb-prod-active-01",
+      "lb_type": "application",
+      "target_count": 2,
+      "tags": { "env": "prod", "owner": "payments-team", "protected": "true" }
+    }
+  ],
+  "rds_instances": [
+    {
+      "resource_id": "db-lab-idle-01",
+      "db_class": "db.t3.medium",
+      "engine": "postgres",
+      "state": "available",
+      "cpu_avg_pct": 3.2,
+      "max_connections": 0,
+      "tags": { "env": "lab", "owner": "team-alpha" }
+    },
+    {
+      "resource_id": "db-prod-main-01",
+      "db_class": "db.r6g.large",
+      "engine": "postgres",
+      "state": "available",
+      "cpu_avg_pct": 38.5,
+      "max_connections": 42,
+      "tags": { "env": "prod", "owner": "payments-team", "protected": "true" }
+    }
+  ]
+}

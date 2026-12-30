@@ -170,14 +170,15 @@
 
   function mountNavLink() {
     const sidebar = document.getElementById("rs-sidebar");
-    if (!sidebar || document.getElementById("st-nav-storage")) return false;
+    const schedBtn = document.getElementById("sc-nav-scheduler");
+    if (!sidebar || !schedBtn || document.getElementById("st-nav-storage")) return false;
     const btn = document.createElement("button");
     btn.type = "button";
     btn.id = "st-nav-storage";
-    btn.className = "rs-nav-item";
-    btn.innerHTML = "<span>Storage Optimizer</span>";
+    btn.className = "rs-nav-btn";
+    btn.textContent = "Storage Optimizer";
     btn.addEventListener("click", openScreen);
-    sidebar.appendChild(btn);
+    schedBtn.insertAdjacentElement("afterend", btn);
 
     ["rs-nav-pipeline", "rs-nav-rightsizing", "sc-nav-scheduler"].forEach(function (id) {
       const el = document.getElementById(id);

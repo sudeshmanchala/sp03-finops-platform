@@ -55,3 +55,21 @@ def test_storage_opt_api_auth_and_panel_js():
     panel = client.get("/storage-opt/panel.js")
     assert panel.status_code == 200
     assert "esc(" in panel.text
+
+
+def test_live_ebs_cloudwatch_metrics_helper():
+    from datetime import datetime, timezone
+    from app.storage_opt.router import _fetch_volume_iops_metrics
+
+    class FakeCW:
+        def get_metric_statistics(self, MetricName, **kwargs):
+            ts = datetime(2026, 12, 30, 12, 0, tzinfo=timezone.utc)
+            if MetricName == "VolumeReadOps":
+                return {"Datapoints": [{"Timestamp": ts, "Sum": 360000.0}]}  # 100 read IOPS
+            if MetricName == "VolumeWriteOps":
+                return {"Datapoints": [{"Timestamp": ts, "Sum": 180000.0}]}  # 50 write IOPS
+            return {"Datapoints": []}
+
+    max_iops, avg_daily = _fetch_volume_iops_metrics(FakeCW(), "vol-live-123", window_days=30)
+    assert max_iops == 150.0
+    assert avg_daily == 18000.0

@@ -6,6 +6,7 @@
   "use strict";
 
   let lastData = null;
+  let lastSource = "";
 
   function esc(val) {
     return String(val ?? "").replace(/[&<>"']/g, function (ch) {
@@ -83,21 +84,49 @@
 
   async function runAnalysis() {
     const body = document.getElementById("st-body");
+    const runBtn = document.getElementById("st-run-btn");
     if (!body) return;
-    body.innerHTML = '<div class="surface empty-panel">Scanning EBS volumes…</div>';
-    const srcEl = document.getElementById("dataSourceSelect");
-    const source = srcEl ? srcEl.value : "fixture";
-    const res = await fetch("/storage-opt", {
-      method: "POST",
-      headers: authHdrs({ "Content-Type": "application/json" }),
-      body: JSON.stringify({ data_source: source })
-    });
-    if (!res.ok) {
-      body.innerHTML = '<div class="callout callout-red">' + esc(await res.text()) + "</div>";
-      return;
+    if (runBtn) {
+      runBtn.disabled = true;
+      runBtn.textContent = "Scanning…";
     }
-    lastData = await res.json();
-    renderReport(lastData, body);
+    body.innerHTML = '<div class="surface empty-panel">Scanning EBS volumes…</div>';
+
+    const src = (typeof selectedSource === "string" && selectedSource) ? selectedSource : "fixture";
+    const windowDays = Number((document.getElementById("windowDaysSelect") || {}).value || 30);
+    const payload = { data_source: src, window_days: windowDays };
+    if (src === "aws") {
+      const regionEl = document.getElementById("awsRegion");
+      const akEl = document.getElementById("awsKey");
+      const skEl = document.getElementById("awsSecret");
+      payload.aws = {
+        region: regionEl ? (regionEl.value.trim() || "us-east-1") : "us-east-1",
+        access_key_id: akEl ? akEl.value.trim() : "",
+        secret_access_key: skEl ? skEl.value.trim() : ""
+      };
+    }
+
+    try {
+      const res = await fetch("/storage-opt", {
+        method: "POST",
+        headers: authHdrs({ "Content-Type": "application/json" }),
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) {
+        body.innerHTML = '<div class="callout callout-red">Failed to scan EBS volumes (' + esc(res.status) + "): " + esc(await res.text()) + "</div>";
+        return;
+      }
+      lastData = await res.json();
+      lastSource = src;
+      renderReport(lastData, body);
+    } catch (err) {
+      body.innerHTML = '<div class="callout callout-red">Error: ' + esc(err.message) + "</div>";
+    } finally {
+      if (runBtn) {
+        runBtn.disabled = false;
+        runBtn.innerHTML = "&#9654; Run Storage Scan";
+      }
+    }
   }
 
   function ensureScreen() {
@@ -126,8 +155,14 @@
     });
     document.getElementById("st-screen").classList.add("open");
     setNavActive("st-nav-storage");
-    if (lastData) {
+    const curSrc = (typeof selectedSource === "string" && selectedSource) ? selectedSource : "fixture";
+    if (lastData && lastSource === curSrc) {
       renderReport(lastData, document.getElementById("st-body"));
+    } else {
+      document.getElementById("st-body").innerHTML =
+        '<div class="surface empty-panel">Click <strong>Run Storage Scan</strong> to scan ' +
+        (curSrc === "aws" ? "your <strong>live AWS EBS volumes</strong>" : "the <strong>fixture EBS volumes</strong>") +
+        " for unattached disks and <code>gp2 -&gt; gp3</code> savings.</div>";
     }
   }
 

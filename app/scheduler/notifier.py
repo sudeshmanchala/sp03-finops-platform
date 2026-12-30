@@ -1,11 +1,12 @@
-"""Manager email notification helper (real SMTP if configured, safe dry-run otherwise)."""
+"""Manager email notification helper (Resend API -> SMTP -> safe dry-run)."""
 
 from __future__ import annotations
 
 import smtplib
-from datetime import datetime, timezone
 from email.message import EmailMessage
 from typing import Any
+
+import httpx
 
 from app.config import settings
 
@@ -39,34 +40,72 @@ def send_manager_notification(
     requested_by: str,
 ) -> dict[str, Any]:
     subject, body = compose_schedule_email(planned, recipient, requested_by)
-    smtp_ready = bool(settings.smtp_host and settings.smtp_user and settings.smtp_password and recipient)
+    to_addr = (recipient or settings.manager_email or "").strip()
 
-    if not smtp_ready:
+    # 1. Preferred: Resend API (no password needed)
+    if settings.resend_api_key and to_addr:
+        resp = httpx.post(
+            "https://api.resend.com/emails",
+            headers={
+                "Authorization": f"Bearer {settings.resend_api_key}",
+                "Content-Type": "application/json",
+            },
+            json={
+                "from": settings.resend_from or "onboarding@resend.dev",
+                "to": [to_addr],
+                "subject": subject,
+                "text": body,
+            },
+            timeout=15.0,
+        )
+        if resp.status_code in (200, 201):
+            email_id = resp.json().get("id", "")
+            return {
+                "mode": "resend",
+                "sent": True,
+                "recipient": to_addr,
+                "subject": subject,
+                "body": body,
+                "note": f"Email sent via Resend (id={email_id}).",
+            }
         return {
-            "mode": "dry_run",
+            "mode": "resend",
             "sent": False,
-            "recipient": recipient or "(not configured)",
+            "recipient": to_addr,
             "subject": subject,
             "body": body,
-            "note": "SMTP not configured in .env; generated safe dry-run email preview.",
+            "note": f"Resend returned HTTP {resp.status_code}: {resp.text}",
         }
 
-    msg = EmailMessage()
-    msg["Subject"] = subject
-    msg["From"] = settings.smtp_user
-    msg["To"] = recipient
-    msg.set_content(body)
+    # 2. Fallback: SMTP
+    smtp_ready = bool(settings.smtp_host and settings.smtp_user and settings.smtp_password and to_addr)
+    if smtp_ready:
+        msg = EmailMessage()
+        msg["Subject"] = subject
+        msg["From"] = settings.smtp_user
+        msg["To"] = to_addr
+        msg.set_content(body)
 
-    with smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=15) as server:
-        server.starttls()
-        server.login(settings.smtp_user, settings.smtp_password)
-        server.send_message(msg)
+        with smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=15) as server:
+            server.starttls()
+            server.login(settings.smtp_user, settings.smtp_password)
+            server.send_message(msg)
 
+        return {
+            "mode": "smtp",
+            "sent": True,
+            "recipient": to_addr,
+            "subject": subject,
+            "body": body,
+            "note": f"Email sent to {to_addr} via {settings.smtp_host}.",
+        }
+
+    # 3. Safe dry-run fallback
     return {
-        "mode": "smtp",
-        "sent": True,
-        "recipient": recipient,
+        "mode": "dry_run",
+        "sent": False,
+        "recipient": to_addr or "(not configured)",
         "subject": subject,
         "body": body,
-        "note": f"Email sent to {recipient} via {settings.smtp_host}.",
+        "note": "No email provider configured in .env; generated safe dry-run email preview.",
     }

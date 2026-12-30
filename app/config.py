@@ -41,6 +41,10 @@ class Settings(BaseSettings):
     api_key_manager: str = "dev-manager-key"
     api_key_approver: str = "dev-approver-key"
 
+    # Optional Resend API settings (preferred for SaaS; empty falls back to SMTP or dry-run)
+    resend_api_key: str = ""
+    resend_from: str = "onboarding@resend.dev"
+
     # Optional SMTP notification settings (if empty, notify-manager runs in safe dry-run mode)
     smtp_host: str = ""
     smtp_port: int = 587

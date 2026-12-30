@@ -1,0 +1,66 @@
+{
+  "provenance": "synthetic-ebs-volumes-v1",
+  "note": "Synthetic EBS volumes for SP-03 Storage Optimizer demo. Prices are synthetic AWS us-east-1 list approximations (gp2 $0.10/GB-mo, gp3 $0.08/GB-mo).",
+  "volumes": [
+    {
+      "volume_id": "vol-lab-unattached-01",
+      "volume_type": "gp3",
+      "size_gb": 100,
+      "state": "available",
+      "attached_instance_id": null,
+      "age_days": 45,
+      "encrypted": true,
+      "tags": { "env": "lab", "owner": "team-alpha", "service": "old-test-db" }
+    },
+    {
+      "volume_id": "vol-lab-gp2-01",
+      "volume_type": "gp2",
+      "size_gb": 500,
+      "state": "in-use",
+      "attached_instance_id": "i-lab-oversized-01",
+      "age_days": 120,
+      "encrypted": true,
+      "tags": { "env": "lab", "owner": "team-alpha", "service": "orders-dev" }
+    },
+    {
+      "volume_id": "vol-lab-gp2-unattached-02",
+      "volume_type": "gp2",
+      "size_gb": 200,
+      "state": "available",
+      "attached_instance_id": null,
+      "age_days": 92,
+      "encrypted": false,
+      "tags": { "env": "lab", "owner": "team-beta", "service": "legacy-etl" }
+    },
+    {
+      "volume_id": "vol-prod-gp2-01",
+      "volume_type": "gp2",
+      "size_gb": 1000,
+      "state": "in-use",
+      "attached_instance_id": "i-prod-critical-01",
+      "age_days": 240,
+      "encrypted": true,
+      "tags": { "env": "prod", "owner": "payments-team", "protected": "true" }
+    },
+    {
+      "volume_id": "vol-lab-gp3-ok-01",
+      "volume_type": "gp3",
+      "size_gb": 80,
+      "state": "in-use",
+      "attached_instance_id": "i-lab-m5-01",
+      "age_days": 30,
+      "encrypted": true,
+      "tags": { "env": "lab", "owner": "team-beta", "service": "batch-worker" }
+    },
+    {
+      "volume_id": "vol-unowned-gp2-01",
+      "volume_type": "gp2",
+      "size_gb": 150,
+      "state": "available",
+      "attached_instance_id": null,
+      "age_days": 60,
+      "encrypted": false,
+      "tags": { "env": "lab" }
+    }
+  ]
+}

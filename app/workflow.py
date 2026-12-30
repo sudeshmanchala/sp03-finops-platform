@@ -599,8 +599,12 @@ class FinOpsService:
         run_source = report.data_source or settings.data_source
         try:
             before_state = get_instance_status(req.target_resource_id, data_source=run_source)
-            # stop_sandbox_instance re-reads authoritative tags & state from source just before stopping
-            exec_res = stop_sandbox_instance(resource_id=req.target_resource_id, data_source=run_source)
+            # stop_sandbox_instance re-reads authoritative tags, state, and DB approval record just before stopping
+            exec_res = stop_sandbox_instance(
+                resource_id=req.target_resource_id,
+                approval_id=req.idempotency_key,
+                data_source=run_source,
+            )
             after_state = get_instance_status(req.target_resource_id, data_source=run_source)
         except Exception as exc:
             report.status = RunStatus.ESCALATED

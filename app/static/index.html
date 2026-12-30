@@ -1028,7 +1028,7 @@
         body.innerHTML = `
           <p class="muted" style="font-size:0.82rem;margin:0 0 12px;">
             Discovered <strong>${items.length}</strong> resource(s) · Unmatched billing items: <strong>${unmatched.length}</strong>
-            ${unmatched.length ? `<span class="mono" style="margin-left:6px;">(${unmatched.slice(0, 5).join(", ")}${unmatched.length > 5 ? ", …" : ""})</span>` : ""}
+            ${unmatched.length ? `<span class="mono" style="margin-left:6px;">(${unmatched.slice(0, 5).map(escapeHtml).join(", ")}${unmatched.length > 5 ? ", …" : ""})</span>` : ""}
           </p>
           <table><thead><tr><th>Resource ID</th><th>Type</th><th>State</th><th>Tags</th><th>Provenance</th></tr></thead><tbody>${rows}</tbody></table>
         `;
@@ -1041,23 +1041,23 @@
         }
         const rows = items.map((u) => {
           const cpuCell = u.cpu_avg_pct !== null
-            ? `<strong class="num">${u.cpu_avg_pct}%</strong><div class="bar-track"><div class="bar-fill ${u.cpu_avg_pct < 10 ? "bar-fill-amber" : "bar-fill-green"}" style="width:${Math.min(100, Math.max(3, u.cpu_avg_pct))}%;"></div></div>`
+            ? `<strong class="num">${escapeHtml(u.cpu_avg_pct)}%</strong><div class="bar-track"><div class="bar-fill ${u.cpu_avg_pct < 10 ? "bar-fill-amber" : "bar-fill-green"}" style="width:${Math.min(100, Math.max(3, Number(u.cpu_avg_pct) || 0))}%;"></div></div>`
             : `<span class="chip chip-amber">missing</span>`;
           const memCell = u.mem_avg_pct !== null
-            ? `<strong class="num">${u.mem_avg_pct}%</strong><div class="bar-track"><div class="bar-fill ${u.mem_avg_pct < 20 ? "bar-fill-amber" : "bar-fill-green"}" style="width:${Math.min(100, Math.max(3, u.mem_avg_pct))}%;"></div></div>`
+            ? `<strong class="num">${escapeHtml(u.mem_avg_pct)}%</strong><div class="bar-track"><div class="bar-fill ${u.mem_avg_pct < 20 ? "bar-fill-amber" : "bar-fill-green"}" style="width:${Math.min(100, Math.max(3, Number(u.mem_avg_pct) || 0))}%;"></div></div>`
             : `<span class="chip chip-amber">missing</span>`;
-          return `<tr><td class="mono"><strong>${u.resource_id}</strong></td><td class="num">${u.samples}</td><td>${cpuCell}</td><td>${memCell}</td></tr>`;
+          return `<tr><td class="mono"><strong>${escapeHtml(u.resource_id)}</strong></td><td class="num">${escapeHtml(u.samples)}</td><td>${cpuCell}</td><td>${memCell}</td></tr>`;
         }).join("");
         body.innerHTML = `<table><thead><tr><th>Resource ID</th><th>Samples</th><th>Avg CPU</th><th>Avg Memory</th></tr></thead><tbody>${rows}</tbody></table>`;
       } else if (node === "optimization") {
         title.textContent = "04 · Optimization Agent — Deterministic Savings Formulas";
         const rows = (currentRun.findings || []).map((f) => `
           <tr>
-            <td class="mono"><strong>${f.resource_id}</strong></td>
-            <td><span class="chip">${f.finding_status}</span></td>
+            <td class="mono"><strong>${escapeHtml(f.resource_id)}</strong></td>
+            <td><span class="chip">${escapeHtml(f.finding_status)}</span></td>
             <td class="num">$${Number(f.monthly_cost).toFixed(2)}</td>
             <td class="num"><strong>$${Number(f.projected_monthly_savings).toFixed(2)}</strong></td>
-            <td style="font-size:0.81rem;">${f.assumptions}</td>
+            <td style="font-size:0.81rem;">${escapeHtml(f.assumptions)}</td>
           </tr>
         `).join("");
         body.innerHTML = `<table><thead><tr><th>Resource</th><th>Finding</th><th>Monthly Cost</th><th>Projected Savings</th><th>Formula &amp; Assumptions</th></tr></thead><tbody>${rows}</tbody></table>`;
@@ -1080,7 +1080,7 @@
           const p = currentRun.proposed_action;
           actionHtml = `
             <div class="callout callout-amber">
-              <div><strong>Pending owner approval:</strong> ${p.scope_diff} <span class="num">(Projected $${p.projected_monthly_savings}/mo)</span></div>
+              <div><strong>Pending owner approval:</strong> ${escapeHtml(p.scope_diff)} <span class="num">(Projected $${escapeHtml(p.projected_monthly_savings)}/mo)</span></div>
               ${sessionRole === "approver"
                 ? `<button class="btn btn-approve" onclick="approveLabAction()">Approve &amp; Stop Lab Instance</button>`
                 : `<span class="chip chip-red">Sign in as Approver to execute</span>`}
@@ -1089,7 +1089,7 @@
           const v = currentRun.verification_result;
           actionHtml = `
             <div class="callout callout-green">
-              <div><strong>Verified transition:</strong> <span class="mono">${v.target_resource_id}</span> (${v.before_state} → ${v.after_state}) · Realized savings: <strong class="num">$${v.realized_monthly_savings}/mo</strong></div>
+              <div><strong>Verified transition:</strong> <span class="mono">${escapeHtml(v.target_resource_id)}</span> (${escapeHtml(v.before_state)} → ${escapeHtml(v.after_state)}) · Realized savings: <strong class="num">$${escapeHtml(v.realized_monthly_savings)}/mo</strong></div>
               ${sessionRole === "approver"
                 ? `<button class="btn btn-secondary btn-sm" onclick="approveLabAction()">Replay Approval (Test Idempotency)</button>`
                 : ""}
@@ -1102,5 +1102,6 @@
   </script>
   <script src="/rightsizing/panel.js"></script>
   <script src="/scheduler/panel.js"></script>
+  <script src="/storage-opt/panel.js"></script>
 </body>
 </html>

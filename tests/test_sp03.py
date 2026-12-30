@@ -45,6 +45,7 @@ def isolated_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr("app.main._service", test_service)
     monkeypatch.setattr(settings, "gemini_api_key", "")
     monkeypatch.setattr(settings, "storage_backend", "sqlite")
+    monkeypatch.setattr(settings, "sqlite_path", str(db_file))
     monkeypatch.setattr(settings, "data_source", "fixture")
 
     yield {"store": test_store, "service": test_service, "fixtures_dir": tmp_fixtures}
@@ -276,3 +277,14 @@ def test_mcp_stdio_readonly_and_mutation_split():
     # Real MCP stdio call to separate mutation server MUST deny prod target
     with pytest.raises(RuntimeError):
         call_mutation_tool("stop_sandbox_instance", {"resource_id": "i-prod-critical-01", "data_source": "fixture"})
+
+
+def test_lab_stop_without_approval_id_is_denied(isolated_env):
+    """Even a lab instance MUST NOT be stopped without a valid DB approval_id."""
+    from mcp_servers.mutation_mcp import stop_sandbox_instance
+
+    with pytest.raises(PermissionError, match="approval_id"):
+        stop_sandbox_instance(resource_id="i-lab-idle-01", data_source="fixture")
+
+    with pytest.raises(PermissionError, match="not found"):
+        stop_sandbox_instance(resource_id="i-lab-idle-01", approval_id="fake-approval-123", data_source="fixture")

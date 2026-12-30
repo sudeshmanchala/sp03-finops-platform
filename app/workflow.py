@@ -179,6 +179,14 @@ def optimization_node(state: WorkflowState) -> WorkflowState:
         monthly_cost = round(cost_by_id.get(rid, 0.0), 2)
         unit_rate = rate_by_id.get(rid, 0.0)
         total_hours = hours_by_id.get(rid, 0.0)
+        catalog_rate_note = ""
+        if unit_rate == 0.0 and item.get("resource_type") == "compute":
+            from app.rightsizing.engine import DEFAULT_CATALOG_PATH, load_json
+            spec = load_json(DEFAULT_CATALOG_PATH).get("instance_types", {}).get(item.get("instance_type", ""))
+            if spec and spec.get("hourly_price"):
+                unit_rate = float(spec["hourly_price"])
+                monthly_cost = round(unit_rate * monthly_hours, 2)
+                catalog_rate_note = f" [Catalog estimate for {item.get('instance_type')}]"
 
         if item["resource_type"] == "disk":
             is_unattached = item["state"] == "available"
@@ -254,7 +262,7 @@ def optimization_node(state: WorkflowState) -> WorkflowState:
                 monthly_cost=monthly_cost,
                 projected_monthly_savings=savings,
                 currency=currency,
-                assumptions=f"Idle compute ({window_days}d window, CPU {cpu_avg}% < {settings.cpu_idle_threshold_pct}%, Mem {mem_avg}% < {settings.mem_idle_threshold_pct}%): ${unit_rate:.4f}/hr x {proj_hours:.0f} hrs = ${savings:.2f}/mo.{short_window_note}"
+                assumptions=f"Idle compute ({window_days}d window, CPU {cpu_avg}% < {settings.cpu_idle_threshold_pct}%, Mem {mem_avg}% < {settings.mem_idle_threshold_pct}%): ${unit_rate:.4f}/hr x {proj_hours:.0f} hrs = ${savings:.2f}/mo.{short_window_note}{catalog_rate_note}"
                 if is_idle
                 else f"Within normal utilization thresholds ({window_days}d window).",
                 finding_status="idle_compute" if is_idle else "healthy",

@@ -1,7 +1,13 @@
 """Application configuration loaded from environment variables."""
 
+import math
 from pathlib import Path
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+def required_metric_days(window_days: int) -> int:
+    """Return required unique telemetry days (90% coverage, minimum 1 day)."""
+    return max(1, math.ceil(window_days * 0.9))
 
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -34,6 +40,13 @@ class Settings(BaseSettings):
     # API auth keys
     api_key_manager: str = "dev-manager-key"
     api_key_approver: str = "dev-approver-key"
+
+    # Optional SMTP notification settings (if empty, notify-manager runs in safe dry-run mode)
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: str = ""
+    manager_email: str = ""
 
     # Paths
     fixtures_dir: Path = BASE_DIR / "fixtures"

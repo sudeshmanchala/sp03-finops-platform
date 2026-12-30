@@ -1,0 +1,173 @@
+{
+  "provenance": "synthetic-rightsizing-catalog-v1",
+  "note": "Synthetic unit prices for SP-03 rightsizing tests and lab demo; not live AWS Price List data.",
+  "currency": "USD",
+  "hours_per_month": 720,
+  "instance_types": {
+    "t3.nano": {
+      "category": "general_purpose",
+      "family": "t3",
+      "vcpu": 2,
+      "memory_gib": 0.5,
+      "architecture": "x86_64",
+      "hourly_price": 0.00625,
+      "supported_root_devices": ["ebs"],
+      "volume_limit": 27,
+      "baseline_cpu_pct": 5.0
+    },
+    "t3.micro": {
+      "category": "general_purpose",
+      "family": "t3",
+      "vcpu": 2,
+      "memory_gib": 1.0,
+      "architecture": "x86_64",
+      "hourly_price": 0.0125,
+      "supported_root_devices": ["ebs"],
+      "volume_limit": 27,
+      "baseline_cpu_pct": 10.0
+    },
+    "t3.small": {
+      "category": "general_purpose",
+      "family": "t3",
+      "vcpu": 2,
+      "memory_gib": 2.0,
+      "architecture": "x86_64",
+      "hourly_price": 0.025,
+      "supported_root_devices": ["ebs"],
+      "volume_limit": 27,
+      "baseline_cpu_pct": 20.0
+    },
+    "t3.medium": {
+      "category": "general_purpose",
+      "family": "t3",
+      "vcpu": 2,
+      "memory_gib": 4.0,
+      "architecture": "x86_64",
+      "hourly_price": 0.05,
+      "supported_root_devices": ["ebs"],
+      "volume_limit": 27,
+      "baseline_cpu_pct": 20.0
+    },
+    "t3.large": {
+      "category": "general_purpose",
+      "family": "t3",
+      "vcpu": 2,
+      "memory_gib": 8.0,
+      "architecture": "x86_64",
+      "hourly_price": 0.10,
+      "supported_root_devices": ["ebs"],
+      "volume_limit": 27,
+      "baseline_cpu_pct": 30.0
+    },
+    "t3.xlarge": {
+      "category": "general_purpose",
+      "family": "t3",
+      "vcpu": 4,
+      "memory_gib": 16.0,
+      "architecture": "x86_64",
+      "hourly_price": 0.20,
+      "supported_root_devices": ["ebs"],
+      "volume_limit": 27,
+      "baseline_cpu_pct": 40.0
+    },
+    "t3.2xlarge": {
+      "category": "general_purpose",
+      "family": "t3",
+      "vcpu": 8,
+      "memory_gib": 32.0,
+      "architecture": "x86_64",
+      "hourly_price": 0.40,
+      "supported_root_devices": ["ebs"],
+      "volume_limit": 27,
+      "baseline_cpu_pct": 40.0
+    },
+    "m5.large": {
+      "category": "general_purpose",
+      "family": "m5",
+      "vcpu": 2,
+      "memory_gib": 8.0,
+      "architecture": "x86_64",
+      "hourly_price": 0.096,
+      "supported_root_devices": ["ebs"],
+      "volume_limit": 27,
+      "baseline_cpu_pct": null
+    },
+    "m5.xlarge": {
+      "category": "general_purpose",
+      "family": "m5",
+      "vcpu": 4,
+      "memory_gib": 16.0,
+      "architecture": "x86_64",
+      "hourly_price": 0.192,
+      "supported_root_devices": ["ebs"],
+      "volume_limit": 27,
+      "baseline_cpu_pct": null
+    },
+    "m5.2xlarge": {
+      "category": "general_purpose",
+      "family": "m5",
+      "vcpu": 8,
+      "memory_gib": 32.0,
+      "architecture": "x86_64",
+      "hourly_price": 0.384,
+      "supported_root_devices": ["ebs"],
+      "volume_limit": 27,
+      "baseline_cpu_pct": null
+    },
+    "c5.large": {
+      "category": "compute_optimized",
+      "family": "c5",
+      "vcpu": 2,
+      "memory_gib": 4.0,
+      "architecture": "x86_64",
+      "hourly_price": 0.085,
+      "supported_root_devices": ["ebs"],
+      "volume_limit": 27,
+      "baseline_cpu_pct": null
+    },
+    "c5.xlarge": {
+      "category": "compute_optimized",
+      "family": "c5",
+      "vcpu": 4,
+      "memory_gib": 8.0,
+      "architecture": "x86_64",
+      "hourly_price": 0.17,
+      "supported_root_devices": ["ebs"],
+      "volume_limit": 27,
+      "baseline_cpu_pct": null
+    },
+    "r5.large": {
+      "category": "memory_optimized",
+      "family": "r5",
+      "vcpu": 2,
+      "memory_gib": 16.0,
+      "architecture": "x86_64",
+      "hourly_price": 0.126,
+      "supported_root_devices": ["ebs"],
+      "volume_limit": 27,
+      "baseline_cpu_pct": null
+    },
+    "r5.xlarge": {
+      "category": "memory_optimized",
+      "family": "r5",
+      "vcpu": 4,
+      "memory_gib": 32.0,
+      "architecture": "x86_64",
+      "hourly_price": 0.252,
+      "supported_root_devices": ["ebs"],
+      "volume_limit": 27,
+      "baseline_cpu_pct": null
+    },
+    "p4d.24xlarge": {
+      "category": "accelerated",
+      "family": "p4d",
+      "vcpu": 96,
+      "memory_gib": 1152.0,
+      "architecture": "x86_64",
+      "hourly_price": 32.77,
+      "supported_root_devices": ["ebs", "instance-store"],
+      "volume_limit": 27,
+      "baseline_cpu_pct": null
+    }
+  }
+}

@@ -112,7 +112,19 @@ def get_billing_records(
         }
 
     billing_path = settings.fixtures_dir / "billing.json"
-    return json.loads(billing_path.read_text(encoding="utf-8"))
+    payload = json.loads(billing_path.read_text(encoding="utf-8"))
+    if days and days < int(payload.get("window_days", 30)):
+        records = payload.get("records", [])
+        unique_dates = sorted({r["date"] for r in records})
+        keep_dates = set(unique_dates[-days:])
+        filtered = [r for r in records if r["date"] in keep_dates]
+        payload = {
+            **payload,
+            "window_days": days,
+            "records": filtered,
+            "expected_total_cost": round(sum(float(r["cost"]) for r in filtered), 2),
+        }
+    return payload
 
 
 @mcp.tool()
@@ -218,7 +230,12 @@ def get_utilization_metrics(
     util_path = settings.fixtures_dir / "utilization.json"
     records = json.loads(util_path.read_text(encoding="utf-8"))
     if resource_id:
-        return [r for r in records if r["resource_id"] == resource_id]
+        records = [r for r in records if r["resource_id"] == resource_id]
+    if days and records:
+        unique_dates = sorted({r["date"] for r in records})
+        if days < len(unique_dates):
+            keep_dates = set(unique_dates[-days:])
+            records = [r for r in records if r["date"] in keep_dates]
     return records
 
 

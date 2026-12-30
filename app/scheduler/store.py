@@ -53,6 +53,24 @@ class ScheduleDecisionStore:
                         ADD COLUMN IF NOT EXISTS owner_id TEXT NOT NULL DEFAULT 'manager'
                         """
                     )
+                    cur.execute(
+                        """
+                        DO $$
+                        BEGIN
+                            IF NOT EXISTS (
+                                SELECT 1
+                                FROM pg_constraint c
+                                JOIN pg_class t ON c.conrelid = t.oid
+                                WHERE t.relname = 'schedule_decisions'
+                                  AND c.contype = 'p'
+                                  AND array_length(c.conkey, 1) = 2
+                            ) THEN
+                                ALTER TABLE schedule_decisions DROP CONSTRAINT IF EXISTS schedule_decisions_pkey;
+                                ALTER TABLE schedule_decisions ADD PRIMARY KEY (owner_id, instance_id);
+                            END IF;
+                        END $$;
+                        """
+                    )
                 conn.commit()
             return
 

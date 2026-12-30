@@ -74,7 +74,7 @@ def get_billing_records(
     source = (data_source or settings.data_source).lower()
     if source == "aws":
         ce = _readonly_session(aws_access_key_id, aws_secret_access_key, region_name).client("ce")
-        end_dt = datetime.now(timezone.utc)
+        end_dt = date.today()
         start_dt = end_dt - timedelta(days=days)
         resp = ce.get_cost_and_usage(
             TimePeriod={"Start": start_dt.isoformat(), "End": end_dt.isoformat()},

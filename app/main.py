@@ -7,6 +7,8 @@ from pathlib import Path
 from fastapi import Body, Depends, FastAPI, Header, HTTPException, status
 from fastapi.responses import HTMLResponse
 
+from app.auth.router import build_auth_router
+from app.auth.store import AuthStore
 from app.config import settings
 from app.rightsizing.router import build_router
 from app.scheduler.router import build_router as build_scheduler_router
@@ -22,18 +24,36 @@ app = FastAPI(
 
 _store = create_state_store()
 _service = FinOpsService(store=_store)
+_auth_store = AuthStore()
 
 
-def require_manager(x_api_key: str = Header(default="")) -> str:
-    if x_api_key not in (settings.api_key_manager, settings.api_key_approver):
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or missing API key")
-    return "approver" if x_api_key == settings.api_key_approver else "manager"
+def require_manager(
+    x_api_key: str = Header(default=""),
+    authorization: str = Header(default=""),
+) -> str:
+    if authorization.lower().startswith("bearer "):
+        token = authorization[7:].strip()
+        user = _auth_store.get_user_by_token(token)
+        if user:
+            return user["email"]
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or expired session token")
+    if x_api_key in (settings.api_key_manager, settings.api_key_approver):
+        return "approver" if x_api_key == settings.api_key_approver else "manager"
+    raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or missing credentials")
 
 
-def require_approver(x_api_key: str = Header(default="")) -> str:
-    if x_api_key != settings.api_key_approver:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Approver role required")
-    return "approver"
+def require_approver(
+    x_api_key: str = Header(default=""),
+    authorization: str = Header(default=""),
+) -> str:
+    if authorization.lower().startswith("bearer "):
+        token = authorization[7:].strip()
+        user = _auth_store.get_user_by_token(token)
+        if user:
+            return user["email"]
+    if x_api_key == settings.api_key_approver:
+        return "approver"
+    raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Approver role required")
 
 
 _DASHBOARD_PATH = Path(__file__).parent / "static" / "index.html"
@@ -87,5 +107,6 @@ def get_audit(run_id: str, _: str = Depends(require_manager)) -> list[AuditEvent
     return _store.get_audit_events(run_id)
 
 
+app.include_router(build_auth_router(_auth_store))
 app.include_router(build_router(require_manager))
 app.include_router(build_scheduler_router(require_manager))

@@ -1,4 +1,4 @@
-"""Persistence store for EC2 Schedule Advisor decisions (PostgreSQL + SQLite)."""
+"""Persistence store for EC2 Schedule Advisor decisions with per-user isolation."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ def _utc_now() -> str:
 
 
 class ScheduleDecisionStore:
-    """Stores Plan Schedule / Keep 24/7 choices across refreshes and restarts."""
+    """Stores Plan Schedule / Keep 24/7 choices isolated per owner_id (email or role)."""
 
     def __init__(self, backend: Optional[str] = None, db_path: Optional[str] = None, database_url: Optional[str] = None) -> None:
         self.backend = (backend or settings.storage_backend).lower()
@@ -31,7 +31,8 @@ class ScheduleDecisionStore:
                     cur.execute(
                         """
                         CREATE TABLE IF NOT EXISTS schedule_decisions (
-                            instance_id TEXT PRIMARY KEY,
+                            owner_id TEXT NOT NULL DEFAULT 'manager',
+                            instance_id TEXT NOT NULL,
                             decision TEXT NOT NULL,
                             instance_type TEXT NOT NULL,
                             env TEXT,
@@ -40,8 +41,16 @@ class ScheduleDecisionStore:
                             off_window TEXT,
                             projected_monthly_saving DOUBLE PRECISION NOT NULL DEFAULT 0.0,
                             decided_by TEXT NOT NULL,
-                            decided_at_utc TEXT NOT NULL
+                            decided_at_utc TEXT NOT NULL,
+                            PRIMARY KEY (owner_id, instance_id)
                         )
+                        """
+                    )
+                    # Migrate older single-PK table if present
+                    cur.execute(
+                        """
+                        ALTER TABLE schedule_decisions
+                        ADD COLUMN IF NOT EXISTS owner_id TEXT NOT NULL DEFAULT 'manager'
                         """
                     )
                 conn.commit()
@@ -51,7 +60,8 @@ class ScheduleDecisionStore:
             conn.execute(
                 """
                 CREATE TABLE IF NOT EXISTS schedule_decisions (
-                    instance_id TEXT PRIMARY KEY,
+                    owner_id TEXT NOT NULL DEFAULT 'manager',
+                    instance_id TEXT NOT NULL,
                     decision TEXT NOT NULL,
                     instance_type TEXT NOT NULL,
                     env TEXT,
@@ -60,7 +70,8 @@ class ScheduleDecisionStore:
                     off_window TEXT,
                     projected_monthly_saving REAL NOT NULL DEFAULT 0.0,
                     decided_by TEXT NOT NULL,
-                    decided_at_utc TEXT NOT NULL
+                    decided_at_utc TEXT NOT NULL,
+                    PRIMARY KEY (owner_id, instance_id)
                 )
                 """
             )
@@ -68,7 +79,9 @@ class ScheduleDecisionStore:
 
     def upsert(self, item: dict[str, Any]) -> dict[str, Any]:
         now = _utc_now()
+        owner_id = str(item.get("owner_id") or item["decided_by"])
         row = {
+            "owner_id": owner_id,
             "instance_id": str(item["instance_id"]),
             "decision": str(item["decision"]),
             "instance_type": str(item.get("instance_type", "unknown")),
@@ -88,11 +101,11 @@ class ScheduleDecisionStore:
                     cur.execute(
                         """
                         INSERT INTO schedule_decisions (
-                            instance_id, decision, instance_type, env, owner,
+                            owner_id, instance_id, decision, instance_type, env, owner,
                             active_window, off_window, projected_monthly_saving,
                             decided_by, decided_at_utc
-                        ) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
-                        ON CONFLICT (instance_id) DO UPDATE SET
+                        ) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
+                        ON CONFLICT (owner_id, instance_id) DO UPDATE SET
                             decision = EXCLUDED.decision,
                             instance_type = EXCLUDED.instance_type,
                             env = EXCLUDED.env,
@@ -104,6 +117,7 @@ class ScheduleDecisionStore:
                             decided_at_utc = EXCLUDED.decided_at_utc
                         """,
                         (
+                            row["owner_id"],
                             row["instance_id"],
                             row["decision"],
                             row["instance_type"],
@@ -123,11 +137,11 @@ class ScheduleDecisionStore:
             conn.execute(
                 """
                 INSERT INTO schedule_decisions (
-                    instance_id, decision, instance_type, env, owner,
+                    owner_id, instance_id, decision, instance_type, env, owner,
                     active_window, off_window, projected_monthly_saving,
                     decided_by, decided_at_utc
-                ) VALUES (?,?,?,?,?,?,?,?,?,?)
-                ON CONFLICT(instance_id) DO UPDATE SET
+                ) VALUES (?,?,?,?,?,?,?,?,?,?,?)
+                ON CONFLICT(owner_id, instance_id) DO UPDATE SET
                     decision = excluded.decision,
                     instance_type = excluded.instance_type,
                     env = excluded.env,
@@ -139,6 +153,7 @@ class ScheduleDecisionStore:
                     decided_at_utc = excluded.decided_at_utc
                 """,
                 (
+                    row["owner_id"],
                     row["instance_id"],
                     row["decision"],
                     row["instance_type"],
@@ -154,8 +169,9 @@ class ScheduleDecisionStore:
             conn.commit()
         return row
 
-    def list_all(self, decision: Optional[str] = None) -> list[dict[str, Any]]:
+    def list_all(self, owner_id: str, decision: Optional[str] = None) -> list[dict[str, Any]]:
         cols = [
+            "owner_id",
             "instance_id",
             "decision",
             "instance_type",
@@ -174,38 +190,48 @@ class ScheduleDecisionStore:
                 with conn.cursor() as cur:
                     if decision:
                         cur.execute(
-                            f"SELECT {', '.join(cols)} FROM schedule_decisions WHERE decision = %s ORDER BY decided_at_utc DESC",
-                            (decision,),
+                            f"SELECT {', '.join(cols)} FROM schedule_decisions WHERE owner_id = %s AND decision = %s ORDER BY decided_at_utc DESC",
+                            (owner_id, decision),
                         )
                     else:
-                        cur.execute(f"SELECT {', '.join(cols)} FROM schedule_decisions ORDER BY decided_at_utc DESC")
+                        cur.execute(
+                            f"SELECT {', '.join(cols)} FROM schedule_decisions WHERE owner_id = %s ORDER BY decided_at_utc DESC",
+                            (owner_id,),
+                        )
                     rows = cur.fetchall()
             return [dict(zip(cols, r)) for r in rows]
 
         with sqlite3.connect(self.db_path) as conn:
             if decision:
                 rows = conn.execute(
-                    f"SELECT {', '.join(cols)} FROM schedule_decisions WHERE decision = ? ORDER BY decided_at_utc DESC",
-                    (decision,),
+                    f"SELECT {', '.join(cols)} FROM schedule_decisions WHERE owner_id = ? AND decision = ? ORDER BY decided_at_utc DESC",
+                    (owner_id, decision),
                 ).fetchall()
             else:
                 rows = conn.execute(
-                    f"SELECT {', '.join(cols)} FROM schedule_decisions ORDER BY decided_at_utc DESC"
+                    f"SELECT {', '.join(cols)} FROM schedule_decisions WHERE owner_id = ? ORDER BY decided_at_utc DESC",
+                    (owner_id,),
                 ).fetchall()
         return [dict(zip(cols, r)) for r in rows]
 
-    def delete(self, instance_id: str) -> bool:
+    def delete(self, owner_id: str, instance_id: str) -> bool:
         if self.backend == "postgres":
             import psycopg
 
             with psycopg.connect(self.database_url) as conn:
                 with conn.cursor() as cur:
-                    cur.execute("DELETE FROM schedule_decisions WHERE instance_id = %s", (instance_id,))
+                    cur.execute(
+                        "DELETE FROM schedule_decisions WHERE owner_id = %s AND instance_id = %s",
+                        (owner_id, instance_id),
+                    )
                     removed = cur.rowcount > 0
                 conn.commit()
             return removed
 
         with sqlite3.connect(self.db_path) as conn:
-            cur = conn.execute("DELETE FROM schedule_decisions WHERE instance_id = ?", (instance_id,))
+            cur = conn.execute(
+                "DELETE FROM schedule_decisions WHERE owner_id = ? AND instance_id = ?",
+                (owner_id, instance_id),
+            )
             conn.commit()
             return cur.rowcount > 0

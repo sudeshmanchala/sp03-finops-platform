@@ -109,9 +109,9 @@ def build_router(require_manager: Callable) -> APIRouter:
     @router.get("/scheduler/decisions")
     def list_decisions(
         decision: Optional[str] = Query(default=None),
-        _: str = Depends(require_manager),
+        actor: str = Depends(require_manager),
     ) -> dict:
-        items = store.list_all(decision=decision)
+        items = store.list_all(owner_id=actor, decision=decision)
         planned = [i for i in items if i["decision"] == "plan"]
         return {
             "count": len(items),
@@ -129,12 +129,13 @@ def build_router(require_manager: Callable) -> APIRouter:
         if req.decision == "plan" and str(req.env or "").lower() == "prod":
             raise HTTPException(status_code=403, detail="Production instances cannot be scheduled for off-hours stop.")
         payload = req.model_dump()
+        payload["owner_id"] = actor
         payload["decided_by"] = actor
         return store.upsert(payload)
 
     @router.delete("/scheduler/decisions/{instance_id}")
-    def delete_decision(instance_id: str, _: str = Depends(require_manager)) -> dict:
-        removed = store.delete(instance_id)
+    def delete_decision(instance_id: str, actor: str = Depends(require_manager)) -> dict:
+        removed = store.delete(owner_id=actor, instance_id=instance_id)
         if not removed:
             raise HTTPException(status_code=404, detail=f"No saved decision for {instance_id}")
         return {"deleted": True, "instance_id": instance_id}
@@ -144,10 +145,11 @@ def build_router(require_manager: Callable) -> APIRouter:
         req: NotifyManagerRequest | None = Body(default=None),
         actor: str = Depends(require_manager),
     ) -> dict:
-        planned = store.list_all(decision="plan")
+        planned = store.list_all(owner_id=actor, decision="plan")
         if not planned:
             raise HTTPException(status_code=400, detail="No EC2 instances are currently scheduled (Plan Schedule).")
-        recipient = ((req.recipient if req else None) or settings.manager_email or "").strip()
+        default_addr = actor if "@" in actor else settings.manager_email
+        recipient = ((req.recipient if req else None) or default_addr or "").strip()
         return send_manager_notification(planned=planned, recipient=recipient, requested_by=actor)
 
     @router.get("/scheduler/panel.js")

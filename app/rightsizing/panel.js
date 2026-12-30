@@ -197,6 +197,9 @@
     body.innerHTML = '<div class="surface" style="padding:28px;text-align:center;color:#667085;">Analyzing EC2 instances…</div>';
 
     const key = getApiKey();
+    const hdrs = (typeof getAuthHeaders === "function")
+      ? getAuthHeaders({ "Content-Type": "application/json" })
+      : { "Content-Type": "application/json", "X-API-Key": key };
     const src = (typeof selectedSource === "string" && selectedSource) ? selectedSource : "fixture";
     const windowDays = Number((document.getElementById("windowDaysSelect") || {}).value || 30);
     const cacheKey = src + ":" + windowDays;
@@ -215,7 +218,7 @@
     try {
       const res = await fetch("/rightsizing", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "X-API-Key": key },
+        headers: hdrs,
         body: JSON.stringify(payload)
       });
       if (!res.ok) {

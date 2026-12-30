@@ -501,25 +501,36 @@
       </div>
 
       <div class="login-right">
-        <h2>Sign in to console</h2>
-        <p class="muted" style="font-size:0.83rem; margin:0;">Select a workspace role or enter your API key.</p>
+        <h2 id="authHeading">Sign in to console</h2>
+        <p class="muted" style="font-size:0.83rem; margin:0;">Each manager account has its own private saved schedule list.</p>
 
         <div class="role-tabs">
-          <button type="button" class="role-btn active" id="rolePresetManager" onclick="fillRole('dev-manager-key', 'manager')">
-            <strong>Manager</strong>
-            <span>Read &amp; analyze only</span>
+          <button type="button" class="role-btn active" id="tabSignIn" onclick="switchAuthTab('login')">
+            <strong>Sign In</strong>
+            <span>Existing account</span>
           </button>
-          <button type="button" class="role-btn" id="rolePresetApprover" onclick="fillRole('dev-approver-key', 'approver')">
-            <strong>Approver</strong>
-            <span>Analyze + approve lab stop</span>
+          <button type="button" class="role-btn" id="tabSignUp" onclick="switchAuthTab('signup')">
+            <strong>Create Account</strong>
+            <span>New manager</span>
           </button>
         </div>
 
-        <label class="field-label" for="apiKeyInput">Role API key</label>
-        <input id="apiKeyInput" type="password" value="dev-manager-key" placeholder="Enter role API key" />
+        <div id="signupNameWrap" class="hidden" style="margin-bottom:10px;">
+          <label class="field-label" for="authName">Full name</label>
+          <input id="authName" type="text" placeholder="e.g., Sudesh Manchala" />
+        </div>
+
+        <label class="field-label" for="authEmail">Work email</label>
+        <input id="authEmail" type="text" placeholder="manager@company.com" autocomplete="username" />
+
+        <div style="margin-top:10px;">
+          <label class="field-label" for="authPassword">Password</label>
+          <input id="authPassword" type="password" placeholder="At least 6 characters" autocomplete="current-password" />
+        </div>
+
         <div id="loginError" class="callout callout-red hidden" style="margin-top:12px; margin-bottom:0; padding:8px 10px; font-size:0.8rem;"></div>
 
-        <button class="btn btn-primary" style="width:100%; margin-top:16px;" onclick="doLogin()">Continue to data source →</button>
+        <button class="btn btn-primary" id="authSubmitBtn" style="width:100%; margin-top:16px;" onclick="doAccountAuth()">Sign In →</button>
       </div>
     </div>
   </section>
@@ -694,12 +705,20 @@
     };
 
     let sessionKey = "";
+    let sessionToken = "";
+    let sessionUser = null;
     let sessionRole = "";
+    let authMode = "login";
     let selectedSource = "fixture";
     let currentRun = null;
     let currentAudit = [];
     let selectedNode = "optimization";
     let lastIdempotencyKey = "";
+
+    function getAuthHeaders(extra = {}) {
+      if (sessionToken) return { ...extra, "Authorization": "Bearer " + sessionToken };
+      return { ...extra, "X-API-Key": sessionKey };
+    }
 
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const fmtMoney = (n, cur = "USD") => `$${Number(n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${cur}`;
@@ -707,25 +726,38 @@
       "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
     }[ch]));
 
-    function fillRole(key, role) {
-      document.getElementById("apiKeyInput").value = key;
-      document.getElementById("rolePresetManager").classList.toggle("active", role === "manager");
-      document.getElementById("rolePresetApprover").classList.toggle("active", role === "approver");
+    function switchAuthTab(mode) {
+      authMode = mode;
+      document.getElementById("tabSignIn").classList.toggle("active", mode === "login");
+      document.getElementById("tabSignUp").classList.toggle("active", mode === "signup");
+      document.getElementById("signupNameWrap").classList.toggle("hidden", mode !== "signup");
+      document.getElementById("authHeading").textContent = mode === "signup" ? "Create manager account" : "Sign in to console";
+      document.getElementById("authSubmitBtn").textContent = mode === "signup" ? "Create Account & Continue →" : "Sign In →";
+      document.getElementById("loginError").classList.add("hidden");
     }
 
-    async function doLogin() {
-      const key = document.getElementById("apiKeyInput").value.trim();
+    async function doAccountAuth() {
+      const email = document.getElementById("authEmail").value.trim();
+      const password = document.getElementById("authPassword").value;
+      const name = document.getElementById("authName").value.trim();
       const err = document.getElementById("loginError");
       err.classList.add("hidden");
       try {
-        const res = await fetch("/auth/login", { method: "POST", headers: { "X-API-Key": key } });
-        if (!res.ok) throw new Error("Invalid API key. Use a valid Manager or Approver key.");
+        const endpoint = authMode === "signup" ? "/auth/signup" : "/auth/login-account";
+        const body = authMode === "signup" ? { email, password, name } : { email, password };
+        const res = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body)
+        });
         const data = await res.json();
-        sessionKey = key;
-        sessionRole = data.role;
+        if (!res.ok) throw new Error(data.detail || "Authentication failed.");
+        sessionToken = data.token;
+        sessionUser = data.user;
+        sessionRole = "approver";
 
         document.getElementById("navSubtitle").textContent = "Data source";
-        document.getElementById("navRoleText").textContent = sessionRole;
+        document.getElementById("navRoleText").textContent = sessionUser.email;
         document.getElementById("navRoleChip").classList.remove("hidden");
         document.getElementById("navLogoutBtn").classList.remove("hidden");
 
@@ -737,8 +769,13 @@
       }
     }
 
-    function logout() {
+    async function logout() {
+      if (sessionToken) {
+        try { await fetch("/auth/logout", { method: "POST", headers: getAuthHeaders() }); } catch (_) {}
+      }
       sessionKey = "";
+      sessionToken = "";
+      sessionUser = null;
       sessionRole = "";
       currentRun = null;
       currentAudit = [];
@@ -837,7 +874,7 @@
         setNodeState("billing", "running", "Fetching…");
         const res = await fetch("/runs", {
           method: "POST",
-          headers: { "Content-Type": "application/json", "X-API-Key": sessionKey },
+          headers: getAuthHeaders({ "Content-Type": "application/json" }),
           body: JSON.stringify(body)
         });
         if (!res.ok) {
@@ -880,7 +917,7 @@
 
     async function refreshAudit() {
       if (!currentRun) return;
-      const res = await fetch(`/runs/${currentRun.run_id}/audit`, { headers: { "X-API-Key": sessionKey } });
+      const res = await fetch(`/runs/${currentRun.run_id}/audit`, { headers: getAuthHeaders() });
       currentAudit = res.ok ? await res.json() : [];
     }
 
@@ -909,7 +946,7 @@
       setNodeState("verification", "running", "Executing…");
       const res = await fetch(`/runs/${currentRun.run_id}/approve`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", "X-API-Key": sessionKey },
+        headers: getAuthHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({
           action: "stop_instance",
           target_resource_id: currentRun.proposed_action.target_resource_id,

@@ -64,11 +64,14 @@
     });
   }
 
+  function authHdrs(extra) {
+    if (typeof getAuthHeaders === "function") return getAuthHeaders(extra || {});
+    return Object.assign({ "X-API-Key": getApiKey() }, extra || {});
+  }
+
   async function refreshDecisions() {
-    const key = getApiKey();
-    if (!key) return;
     try {
-      const res = await fetch("/scheduler/decisions", { headers: { "X-API-Key": key } });
+      const res = await fetch("/scheduler/decisions", { headers: authHdrs() });
       if (!res.ok) return;
       const data = await res.json();
       savedList = data.decisions || [];
@@ -85,7 +88,7 @@
     const key = getApiKey();
     const res = await fetch("/scheduler/decisions", {
       method: "POST",
-      headers: { "Content-Type": "application/json", "X-API-Key": key },
+      headers: authHdrs({ "Content-Type": "application/json" }),
       body: JSON.stringify({
         instance_id: row.instance_id,
         decision: decision,
@@ -109,7 +112,7 @@
     const key = getApiKey();
     await fetch("/scheduler/decisions/" + encodeURIComponent(instanceId), {
       method: "DELETE",
-      headers: { "X-API-Key": key }
+      headers: authHdrs()
     });
     await refreshDecisions();
     renderScheduledView();
@@ -123,7 +126,7 @@
 
     const res = await fetch("/scheduler/notify-manager", {
       method: "POST",
-      headers: { "Content-Type": "application/json", "X-API-Key": getApiKey() },
+      headers: authHdrs({ "Content-Type": "application/json" }),
       body: JSON.stringify({ recipient: recipient || null })
     });
     const out = await res.json();
@@ -287,7 +290,7 @@
       await refreshDecisions();
       const res = await fetch("/scheduler", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "X-API-Key": key },
+        headers: authHdrs({ "Content-Type": "application/json" }),
         body: JSON.stringify(payload)
       });
       if (!res.ok) {
